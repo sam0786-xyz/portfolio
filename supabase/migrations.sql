@@ -13,11 +13,9 @@ CREATE TABLE IF NOT EXISTS focus_users (
 
 ALTER TABLE focus_users ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Anyone can insert focus users"
-  ON focus_users FOR INSERT WITH CHECK (true);
 
-CREATE POLICY "Anyone can read focus users"
-  ON focus_users FOR SELECT USING (true);
+-- No read policy: accounts are only reachable through the SECURITY DEFINER
+-- functions in focus-accounts.sql / focus-v2.sql.
 
 
 -- 2. Blog Reactions
@@ -65,7 +63,3 @@ CREATE INDEX IF NOT EXISTS idx_blog_comments_slug ON blog_comments(post_slug);
 -- 4. Blog Post Editorial Source
 ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS markdown TEXT NOT NULL DEFAULT '';
 
--- 5. Focus OS tracking redesign: link sessions to tasks, daily session goal
-ALTER TABLE focus_sessions ADD COLUMN IF NOT EXISTS task_id TEXT;
-ALTER TABLE focus_settings ADD COLUMN IF NOT EXISTS daily_goal INTEGER NOT NULL DEFAULT 4;
-CREATE INDEX IF NOT EXISTS idx_focus_sessions_task ON focus_sessions(task_id);

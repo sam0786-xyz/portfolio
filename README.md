@@ -91,6 +91,21 @@ A modern, dependency-free portfolio website built with vanilla JavaScript, HTML,
 - Full iframe embeds of featured LinkedIn posts
 - Direct links to profile
 
+### ⏱️ Focus OS
+
+- Pomodoro timer with fullscreen deep-work mode; the timer survives refreshes and closed tabs
+- Email + password accounts stored in Supabase, with one-time recovery codes for password reset
+- Login, reset and registration are rate-limited in the database (per email+IP, per email, per IP)
+- Cloud sync with an offline queue and a sync indicator; edits from two devices are merged item by item
+- Repeating tasks (daily / weekdays / weekly), "move overdue to today", time tracked per task
+- Week-in-review, a year heatmap, streaks, and estimate-vs-actual insights
+- Chime + notifications when a session ends, countdown in the tab title, keyboard shortcuts (`?`)
+- Installable app (manifest + offline service worker at `/focus/sw.js`)
+- Account panel: change password, new recovery code, JSON export/import, delete account
+
+Database setup, in order: `supabase/migrations.sql`, `supabase/security-hardening.sql`,
+`supabase/focus-accounts.sql`, `supabase/focus-v2.sql`. Run new SQL before deploying the client that needs it.
+
 ### 🔒 Admin CMS & Studio
 
 - Admin panel for editing profile, projects, certificates, and skills
@@ -140,7 +155,7 @@ The project auto-deploys as a static site to **Netlify**:
 | `/blog/:slug/`   | Blog post with reactions | Public         |
 | `/certificates/` | Certificate timeline     | Public         |
 | `/linkedin/`     | LinkedIn showcase        | Public         |
-| `/focus/`        | Focus OS workspace       | Email + password (cloud-synced, `supabase/focus-accounts.sql`) |
+| `/focus/`        | Focus OS workspace       | Email + password (cloud-synced) |
 | `/cms/`          | Admin content manager    | Admin password |
 | `/studio/`       | Writing studio           | Admin password |
 
@@ -150,6 +165,7 @@ The project auto-deploys as a static site to **Netlify**:
 npm run dev      # Start development server
 npm run start    # Start production server
 npm run check    # Syntax-check all source files
+npm test         # Focus OS tests: data model, sync client, and the SQL (in-process Postgres)
 ```
 
 ## Author
