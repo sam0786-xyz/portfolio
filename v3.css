@@ -1329,3 +1329,91 @@ details[open].v3-card > summary::after { transform: rotate(90deg); }
   .global-loader { transition-duration: 0.01ms; }
   .loader-spinner { animation-duration: 2.5s; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   16. FOCUS OS — account, sync, review, heatmap
+   ═══════════════════════════════════════════════════════════════════ */
+.focus-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; margin-top: var(--space-2); }
+.sync-pill { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dark); margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
+.sync-pill:empty { display: none; }
+.sync-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.sync-pill[data-state="synced"] { color: var(--accent-green); }
+.sync-pill[data-state="syncing"] { color: var(--accent-1); }
+.sync-pill[data-state="syncing"]::before { animation: sync-pulse 1s ease-in-out infinite; }
+.sync-pill[data-state="offline"] { color: var(--accent-warm); }
+.sync-pill[data-state="expired"] { color: var(--accent-red); }
+@keyframes sync-pulse { 50% { opacity: 0.3; } }
+
+.focus-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;
+  margin-top: var(--space-3); padding: var(--space-2) var(--space-3);
+  border: 1px solid rgba(79,172,254,0.35); border-radius: var(--radius-lg);
+  background: rgba(79,172,254,0.06); color: var(--text-muted); font-size: 0.9rem;
+}
+.focus-task-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.task-group-action {
+  margin-left: var(--space-2); background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--accent-1); font: inherit; text-decoration: underline; text-transform: none; letter-spacing: 0;
+}
+
+/* Dialogs (account, shortcuts) */
+.focus-dialog {
+  width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 4rem); overflow-y: auto;
+  padding: var(--space-4); border: 1px solid var(--glass-border-strong); border-radius: var(--radius-lg);
+  background: var(--bg-surface-0); color: var(--text-main);
+}
+.focus-dialog::backdrop { background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+.focus-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); }
+.focus-dialog-section { padding: var(--space-3) 0; border-top: 1px solid var(--glass-border); }
+.focus-dialog-section h4 { margin: 0 0 4px; display: flex; align-items: center; gap: var(--space-2); }
+.focus-dialog-section p { color: var(--text-muted); font-size: 0.88rem; margin: 0 0 var(--space-2); }
+.focus-dialog-section.is-danger h4 { color: var(--accent-red); }
+.focus-dialog-form { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.focus-dialog-form .v3-input { flex: 1 1 180px; }
+.focus-dialog-status { min-height: 1.2em; font-size: 0.85rem; margin-top: var(--space-1) !important; }
+.focus-badge { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; color: var(--accent-warm); border: 1px solid currentColor; border-radius: var(--radius-pill); padding: 1px 8px; }
+.focus-danger-btn { background: rgba(255,69,58,0.12); color: var(--accent-red); border: 1px solid rgba(255,69,58,0.4); }
+.recovery-code {
+  display: block; text-align: center; font-family: var(--font-mono); font-size: clamp(0.95rem, 3.5vw, 1.2rem);
+  letter-spacing: 0.08em; padding: var(--space-3); border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.04); border: 1px dashed var(--glass-border-strong); user-select: all; word-break: break-all;
+}
+.shortcut-list { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-3); margin: 0; }
+.shortcut-list dd { margin: 0; color: var(--text-muted); }
+kbd {
+  font-family: var(--font-mono); font-size: 0.8rem; padding: 2px 8px; border-radius: 6px;
+  border: 1px solid var(--glass-border-strong); border-bottom-width: 2px; background: rgba(255,255,255,0.04);
+}
+
+/* Weekly review */
+.weekly-grid { grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+.weekly-stat { padding: var(--space-3); display: flex; flex-direction: column; gap: 4px; }
+.weekly-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+.weekly-sub { font-size: 0.72rem; color: var(--text-dark); }
+.delta { color: var(--text-muted); }
+.delta.is-up { color: var(--accent-green); }
+.delta.is-down { color: var(--accent-warm); }
+.weekly-goal-bar { height: 8px; margin-top: var(--space-2); border-radius: var(--radius-pill); background: rgba(255,255,255,0.06); overflow: hidden; }
+.weekly-goal-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); transition: width var(--duration-med) ease; }
+
+/* Heatmap */
+.heatmap-scroll { overflow-x: auto; padding-bottom: 4px; }
+.heatmap { display: inline-flex; flex-direction: column; gap: 4px; min-width: max-content; }
+.heatmap-months { display: grid; grid-auto-flow: column; grid-auto-columns: 14px; gap: 3px; font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-dark); height: 1em; }
+.heatmap-months span { white-space: nowrap; overflow: visible; }
+.heatmap-grid { display: flex; gap: 3px; }
+.heatmap-col { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; }
+.heatmap-cell { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: rgba(255,255,255,0.05); }
+.heatmap-cell.l1 { background: rgba(79,172,254,0.25); }
+.heatmap-cell.l2 { background: rgba(79,172,254,0.45); }
+.heatmap-cell.l3 { background: rgba(79,172,254,0.7); }
+.heatmap-cell.l4 { background: var(--accent-2); box-shadow: 0 0 6px var(--accent-glow); }
+.heatmap-cell.is-future { background: transparent; }
+.heatmap-legend { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); font-size: 0.75rem; color: var(--text-dark); }
+.heatmap-scale { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-mono); }
+.heatmap-scale .heatmap-cell { width: 11px; height: 11px; }
+
+@media (max-width: 768px) {
+  .weekly-grid { grid-template-columns: repeat(2, 1fr); }
+  .focus-actions { justify-content: flex-start; }
+}
