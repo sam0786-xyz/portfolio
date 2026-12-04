@@ -49,7 +49,19 @@ export async function supabaseFetch(path, options = {}) {
       ...(options.headers || {})
     }
   });
-  if (!response.ok) throw new Error(`Supabase request failed: ${response.status}`);
+  if (!response.ok) {
+    // Surface PostgREST's error message (e.g. a RAISE EXCEPTION code from an
+    // RPC) so callers can tell "wrong password" apart from "network down".
+    let detail = "";
+    try {
+      const body = await response.json();
+      detail = body?.message || "";
+    } catch {}
+    const error = new Error(detail || `Supabase request failed: ${response.status}`);
+    error.status = response.status;
+    error.detail = detail;
+    throw error;
+  }
   if (response.status === 204) return null;
   const text = await response.text();
   return text ? JSON.parse(text) : null;

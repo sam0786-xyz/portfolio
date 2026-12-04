@@ -4,13 +4,15 @@ import { initSiteContent } from "./content-store.js";
 import {
   calculateStreak,
   createId,
+  flushFocusSaves,
+  FocusSessionExpiredError,
   loadFocusState,
   saveFocusState,
   todayKey
 } from "./focus-store.js";
 import { escapeHtml, mountShell } from "./render.js";
 import { bootTheme } from "./theme.js";
-import { checkFocusAuth, clearFocusAuth, renderAuthGate } from "./focus-auth.js";
+import { checkFocusAuth, clearFocusAuth, renderAuthGate, signOutFocus } from "./focus-auth.js";
 
 /* ═══ State ═══ */
 
@@ -375,7 +377,11 @@ function renderFocus() {
         <span class="eyebrow">Focus OS / Private Workbench</span>
         <div class="focus-head-row">
           <h1 class="focus-title">Today's flow</h1>
-          <span class="mono-text">${new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</span>
+          <span class="mono-text">
+            ${new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date())}
+            · ${escapeHtml(checkFocusAuth()?.name || "")}
+            <button type="button" class="v3-btn v3-btn-glass v3-btn-sm" data-sign-out style="margin-left: var(--space-2);">Sign out</button>
+          </span>
         </div>
         <div class="focus-today-strip" data-today-strip>${todayStripHtml()}</div>
       </div>
@@ -618,6 +624,11 @@ async function persist() {
 }
 
 function setupEvents() {
+  document.querySelector("[data-sign-out]")?.addEventListener("click", async () => {
+    await flushFocusSaves();
+    await signOutFocus();
+    window.location.reload();
+  });
   document.querySelector("[data-start]").addEventListener("click", startTimer);
   document.querySelector("[data-pause]").addEventListener("click", () => { stopTimer(); renderTimer(); });
   document.querySelector("[data-reset]").addEventListener("click", () => resetTimer(timer.mode));
@@ -780,20 +791,29 @@ mountShell("focus");
 bootTheme();
 
 const focusRoot = document.querySelector("#focus-root");
-const auth = checkFocusAuth();
 
-if (auth) {
-  state = await loadFocusState();
+async function startWorkspace() {
+  try {
+    state = await loadFocusState();
+  } catch (error) {
+    if (!(error instanceof FocusSessionExpiredError)) throw error;
+    clearFocusAuth();
+    showAuthGate("Your session expired. Please sign in again.");
+    return;
+  }
   timer.remaining = state.settings.focusMinutes * 60;
   timer.total = timer.remaining;
   renderFocus();
-} else {
-  renderAuthGate(focusRoot, async () => {
-    state = await loadFocusState();
-    timer.remaining = state.settings.focusMinutes * 60;
-    timer.total = timer.remaining;
-    renderFocus();
-  });
+}
+
+function showAuthGate(notice = "") {
+  renderAuthGate(focusRoot, startWorkspace, notice);
   bootInteractions(focusRoot);
+}
+
+if (checkFocusAuth()) {
+  await startWorkspace();
+} else {
+  showAuthGate();
 }
 dismissLoader();

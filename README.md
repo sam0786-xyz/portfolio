@@ -140,7 +140,7 @@ The project auto-deploys as a static site to **Netlify**:
 | `/blog/:slug/`   | Blog post with reactions | Public         |
 | `/certificates/` | Certificate timeline     | Public         |
 | `/linkedin/`     | LinkedIn showcase        | Public         |
-| `/focus/`        | Focus OS workspace       | Email login    |
+| `/focus/`        | Focus OS workspace       | Email + password (cloud-synced, `supabase/focus-accounts.sql`) |
 | `/cms/`          | Admin content manager    | Admin password |
 | `/studio/`       | Writing studio           | Admin password |
 

@@ -1,6 +1,12 @@
-import { getSupabaseConfig, saveSupabaseConfig, supabaseFetch } from "./supabase-client.js";
+import { checkFocusAuth, focusRpc, FocusSessionExpiredError } from "./focus-auth.js";
 
-const FOCUS_KEY = "sameer-focus-os-v1";
+// Per-user cache: `${CACHE_PREFIX}${email}` -> { state, dirty }. The cloud copy
+// (focus_user_state, via RPC) is the source of truth; the cache keeps the app
+// usable offline and holds edits that haven't synced yet (dirty = true).
+const CACHE_PREFIX = "sameer-focus-os-v2:";
+// Pre-accounts builds kept one unscoped copy per browser. It is adopted once
+// by the first account that signs in here with no cloud data, then removed.
+const LEGACY_KEY = "sameer-focus-os-v1";
 
 export const defaultFocusState = {
   settings: {
@@ -27,139 +33,119 @@ export function todayKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-export { getSupabaseConfig, saveSupabaseConfig };
+export { FocusSessionExpiredError };
 
-export async function loadFocusState() {
-  const local = readLocalState();
-  const remote = await tryLoadSupabase();
-  if (!remote) return local;
-  // activeTaskId is UI state — it lives in localStorage only
-  return { ...remote, activeTaskId: local.activeTaskId ?? null };
+function cacheKey(email) {
+  return `${CACHE_PREFIX}${email}`;
 }
 
-export async function saveFocusState(state) {
-  const next = {
-    ...state,
-    updatedAt: new Date().toISOString()
-  };
-  localStorage.setItem(FOCUS_KEY, JSON.stringify(next));
-  await trySaveSupabase(next);
-  return next;
-}
-
-export function readLocalState() {
+function readCache(email) {
   try {
-    const raw = localStorage.getItem(FOCUS_KEY);
-    if (!raw) return structuredClone(defaultFocusState);
-    const parsed = JSON.parse(raw);
-    return {
-      ...structuredClone(defaultFocusState),
-      ...parsed,
-      settings: { ...defaultFocusState.settings, ...(parsed.settings || {}) },
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-      sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
-    };
-  } catch {
-    return structuredClone(defaultFocusState);
-  }
+    const raw = JSON.parse(localStorage.getItem(cacheKey(email)) || "null");
+    if (raw && raw.state) return { state: normalizeState(raw.state), dirty: Boolean(raw.dirty) };
+  } catch {}
+  return null;
 }
 
-async function tryLoadSupabase() {
-  const config = getSupabaseConfig();
-  if (!config.url || !config.anonKey) return null;
-
+function writeCache(email, state, dirty) {
   try {
-    const [tasks, sessions, settingsRows] = await Promise.all([
-      supabaseFetch("focus_tasks?select=*"),
-      supabaseFetch("focus_sessions?select=*"),
-      supabaseFetch("focus_settings?select=*&limit=1")
-    ]);
-    const settings = settingsRows?.[0]
-      ? {
-          focusMinutes: settingsRows[0].focus_minutes,
-          shortBreakMinutes: settingsRows[0].short_break_minutes,
-          longBreakMinutes: settingsRows[0].long_break_minutes,
-          longBreakInterval: settingsRows[0].long_break_interval,
-          dailyGoal: settingsRows[0].daily_goal ?? defaultFocusState.settings.dailyGoal
-        }
-      : defaultFocusState.settings;
-    return {
-      settings,
-      tasks: (tasks || []).map((task) => ({
-        id: task.id,
-        title: task.title,
-        date: task.date,
-        priority: task.priority,
-        status: task.status,
-        estimatedSessions: task.estimated_sessions
-      })),
-      sessions: (sessions || []).map((session) => ({
-        id: session.id,
-        mode: session.mode,
-        durationMinutes: session.duration_minutes,
-        completedAt: session.completed_at,
-        taskId: session.task_id ?? null
-      })),
-      updatedAt: new Date().toISOString()
-    };
+    localStorage.setItem(cacheKey(email), JSON.stringify({ state, dirty }));
+  } catch {}
+}
+
+function readLegacyState() {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY);
+    return raw ? normalizeState(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
-async function trySaveSupabase(state) {
-  const config = getSupabaseConfig();
-  if (!config.url || !config.anonKey) return false;
-
-  try {
-    await Promise.all([
-      supabaseFetch("focus_settings", {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify({
-          id: "default",
-          focus_minutes: state.settings.focusMinutes,
-          short_break_minutes: state.settings.shortBreakMinutes,
-          long_break_minutes: state.settings.longBreakMinutes,
-          long_break_interval: state.settings.longBreakInterval,
-          daily_goal: state.settings.dailyGoal || 4
-        })
-      }),
-      supabaseFetch("focus_tasks", {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify(
-          state.tasks.map((task) => ({
-            id: task.id,
-            title: task.title,
-            date: task.date,
-            priority: task.priority,
-            status: task.status,
-            estimated_sessions: task.estimatedSessions || 1
-          }))
-        )
-      }),
-      supabaseFetch("focus_sessions", {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify(
-          state.sessions.map((session) => ({
-            id: session.id,
-            mode: session.mode,
-            duration_minutes: session.durationMinutes,
-            completed_at: session.completedAt,
-            task_id: session.taskId ?? null
-          }))
-        )
-      })
-    ]);
-    return true;
-  } catch {
-    return false;
-  }
+function hasData(state) {
+  return Boolean(state && (state.tasks.length || state.sessions.length));
 }
 
-// supabaseFetch is now imported from supabase-client.js
+export function normalizeState(parsed) {
+  const base = structuredClone(defaultFocusState);
+  if (!parsed || typeof parsed !== "object") return base;
+  return {
+    ...base,
+    ...parsed,
+    settings: { ...base.settings, ...(parsed.settings || {}) },
+    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+    sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+  };
+}
+
+/**
+ * Load the signed-in user's state. Throws FocusSessionExpiredError when the
+ * login token is no longer valid so the caller can show the sign-in screen.
+ */
+export async function loadFocusState() {
+  const auth = checkFocusAuth();
+  if (!auth) throw new FocusSessionExpiredError("Not signed in");
+
+  const cached = readCache(auth.email);
+  let remote;
+  try {
+    remote = await focusRpc("focus_get_state", { p_token: auth.token });
+  } catch (error) {
+    if (error instanceof FocusSessionExpiredError) throw error;
+    // Offline / server unreachable: keep working from the cache.
+    return cached?.state ?? structuredClone(defaultFocusState);
+  }
+
+  // Edits made while offline (or before a failed sync) win, then get pushed.
+  if (cached?.dirty) return saveFocusState(cached.state);
+
+  // The legacy copy goes to the first account that signs in on this browser
+  // after the upgrade (if that account has no cloud data), never to a later one.
+  const legacy = readLegacyState();
+  localStorage.removeItem(LEGACY_KEY);
+
+  if (remote?.state) {
+    const state = normalizeState(remote.state);
+    writeCache(auth.email, state, false);
+    return state;
+  }
+
+  // No cloud copy yet: upload whatever this browser already has.
+  const seed = hasData(cached?.state) ? cached.state : hasData(legacy) ? legacy : null;
+  if (!seed) return cached?.state ?? structuredClone(defaultFocusState);
+  return saveFocusState(seed);
+}
+
+// Saves run one at a time so an older write can't land after a newer one.
+let saveChain = Promise.resolve();
+
+/**
+ * Cache locally right away and sync to the cloud in the background. Resolves
+ * with the stamped state without waiting for the network.
+ */
+export function saveFocusState(state) {
+  const next = { ...state, updatedAt: new Date().toISOString() };
+  const auth = checkFocusAuth();
+  if (!auth) return Promise.resolve(next);
+
+  writeCache(auth.email, next, true);
+  saveChain = saveChain.then(async () => {
+    try {
+      await focusRpc("focus_save_state", { p_token: auth.token, p_state: next });
+      // Only clear the flag if nothing newer was cached while this was in flight.
+      const current = readCache(auth.email);
+      if (current?.state?.updatedAt === next.updatedAt) writeCache(auth.email, next, false);
+    } catch {
+      // Stays dirty; pushed again on the next save or page load.
+    }
+  });
+  return Promise.resolve(next);
+}
+
+/** Resolves once every queued save has been attempted. */
+export function flushFocusSaves() {
+  return saveChain;
+}
 
 export function calculateStreak(sessions) {
   const days = new Set(
