@@ -68,7 +68,7 @@ export const profile = {
       "label": "Resume"
     }
   ],
-  "summary": "AI Engineer shipping production LLM systems (tool-using agents, cited RAG, PII protection, LLM observability) with Python, FastAPI, LangGraph and pgvector on AWS and GCP. Currently at PrudentBit; final-year B.Tech CSE (AI and ML) student, graduating May 2027.",
+  "summary": "AI Engineer shipping production LLM systems (tool-using agents, cited RAG, PII protection, LLM observability) with Python, FastAPI, LangGraph and pgvector on AWS and GCP. Currently at PrudentBit; final-year B.Tech CSE (AI and ML) student, available to join immediately.",
   "location": "Delhi NCR, India",
   "semester": "Final-year student, graduating May 2027",
   "avatarAlt": "Abstract neural console artwork for Mohammad Sameer",
