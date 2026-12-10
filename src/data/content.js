@@ -237,6 +237,7 @@ export const projects = [
     "type": "Full-stack platform · Team project",
     "status": "Dec 2025 - Mar 2026",
     "href": "https://www.technovashardauniversity.in",
+    "repo": "https://github.com/technova-sharda/technova_website_v2",
     "summary": "An event platform for 800+ students with Google OAuth, role-based access and admin analytics, plus an offline-ready QR attendance scanner that handled 5,000+ scans at a 24-hour hackathon.",
     "impact": "800+ students; 5,000+ QR scans at a 24-hour hackathon.",
     "tags": [

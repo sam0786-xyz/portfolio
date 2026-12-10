@@ -173,7 +173,8 @@
         "Supabase",
         "NextAuth.js",
         "Tailwind CSS"
-      ]
+      ],
+      "repo": "https://github.com/technova-sharda/technova_website_v2"
     },
     {
       "href": "https://kartavvya.com",
