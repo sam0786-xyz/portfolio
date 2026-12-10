@@ -74,7 +74,7 @@ export const profile = {
   "avatarAlt": "Abstract neural console artwork for Mohammad Sameer",
   "education": "B.Tech Computer Science and Engineering (AI and ML), Sharda University",
   "resumeUrl": "/assets/mohammad-sameer-resume.pdf",
-  "availability": "Graduating May 2027"
+  "availability": "Available immediately"
 };
 
 export const stats = [];

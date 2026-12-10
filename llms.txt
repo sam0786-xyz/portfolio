@@ -20,6 +20,7 @@ Previous role: Generative AI Developer Intern at KlipKanvas, formerly AIZoned (O
 Education: B.Tech in Computer Science and Engineering (AI and ML) at Sharda University, Greater Noida; CGPA 8.05/10; graduating May 2027.
 Location: Delhi NCR, India.
 Open to: AI/ML, Generative AI, and backend engineering opportunities.
+Availability: Available immediately.
 
 ## Experience highlights
 
@@ -59,6 +60,7 @@ Open to: AI/ML, Generative AI, and backend engineering opportunities.
 - What does Mohammad Sameer build? Production LLM systems: tool-using agents, cited RAG, PII protection and LLM observability.
 - What are his strongest technical areas? Python, FastAPI, LangGraph, RAG, pgvector, PostgreSQL, Redis, AWS and GCP.
 - What opportunities is he considering? AI/ML, Generative AI, and backend engineering roles.
+- Is he available to join? Yes, immediately.
 - When does he graduate? May 2027 (B.Tech CSE, AI and ML, Sharda University).
 
 ## Primary pages
