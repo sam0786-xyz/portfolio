@@ -54,7 +54,30 @@ const skillLogos = {
   "pydub": "https://cdn.simpleicons.org/python/52c7b8",
   "cloud firestore": "https://cdn.simpleicons.org/firebase/52c7b8",
   "astral uv": "https://cdn.simpleicons.org/python/52c7b8",
-  "apple shortcuts": "https://cdn.simpleicons.org/apple/52c7b8"
+  "apple shortcuts": "https://cdn.simpleicons.org/apple/52c7b8",
+  "javascript": "https://cdn.simpleicons.org/javascript/52c7b8",
+  "langgraph": "https://cdn.simpleicons.org/langgraph/52c7b8",
+  "ai agents": "https://cdn.simpleicons.org/langgraph/52c7b8",
+  "tool calling": "https://cdn.simpleicons.org/langgraph/52c7b8",
+  "litellm": "https://cdn.simpleicons.org/python/52c7b8",
+  "llm evaluation": "https://cdn.simpleicons.org/googlegemini/52c7b8",
+  "pytorch": "https://cdn.simpleicons.org/pytorch/52c7b8",
+  "opencv": "https://cdn.simpleicons.org/opencv/52c7b8",
+  "pydantic": "https://cdn.simpleicons.org/pydantic/52c7b8",
+  "jwt": "https://cdn.simpleicons.org/jsonwebtokens/52c7b8",
+  "react": "https://cdn.simpleicons.org/react/52c7b8",
+  "postgresql": "https://cdn.simpleicons.org/postgresql/52c7b8",
+  "pgvector": "https://cdn.simpleicons.org/postgresql/52c7b8",
+  "redis": "https://cdn.simpleicons.org/redis/52c7b8",
+  "firestore": "https://cdn.simpleicons.org/firebase/52c7b8",
+  "cloud run": "https://cdn.simpleicons.org/googlecloud/52c7b8",
+  "pub/sub": "https://cdn.simpleicons.org/googlepubsub/52c7b8",
+  "docker": "https://cdn.simpleicons.org/docker/52c7b8",
+  "github actions": "https://cdn.simpleicons.org/githubactions/52c7b8",
+  "prometheus": "https://cdn.simpleicons.org/prometheus/52c7b8",
+  "sentry": "https://cdn.simpleicons.org/sentry/52c7b8",
+  "nextauth.js": "https://cdn.simpleicons.org/nextdotjs/52c7b8",
+  "pytest": "https://cdn.simpleicons.org/pytest/52c7b8"
 };
 
 export function skillIcon(name) {

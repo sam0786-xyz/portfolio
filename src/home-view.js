@@ -32,7 +32,7 @@ function renderHero(profile, projects, certificates) {
           <span class="candidate-availability-status">${escapeHtml(profile.availability || "Open to opportunities")}</span>
           ${profile.phone ? `<a href="tel:${escapeHtml(profile.phone.replace(/[^+\d]/g, ""))}" aria-label="Call Mohammad Sameer at ${escapeHtml(profile.phone)}">${escapeHtml(profile.phone)}</a>` : ""}
         </div>
-        <span class="eyebrow">AI / ML Engineer · Generative AI · Cloud Architecture</span>
+        <span class="eyebrow">AI Engineer · LLM Systems · RAG & AI Agents</span>
         <h1 id="v3-hero-title">${escapeHtml(profile.name)}</h1>
         <p class="lede">${escapeHtml(profile.summary)}</p>
         <div class="v3-hero-ctas">
@@ -62,7 +62,7 @@ function renderRecruiterBrief(profile) {
       <div class="recruiter-brief-intro">
         <span class="eyebrow">Recruiter brief</span>
         <h2 id="recruiter-brief-title">A quick read before the résumé.</h2>
-        <p class="lede">Applied AI engineer with hands-on experience taking LLM and RAG ideas through to usable, cloud-connected products.</p>
+        <p class="lede">AI engineer shipping production LLM systems: tool-using agents, cited RAG, PII protection and LLM observability.</p>
       </div>
       <dl class="recruiter-facts">
         <div>
@@ -75,7 +75,7 @@ function renderRecruiterBrief(profile) {
         </div>
         <div>
           <dt>Core strengths</dt>
-          <dd>RAG, LLM applications, FastAPI, cloud backends, and product delivery</dd>
+          <dd>LLM agents (LangGraph), cited RAG, PII protection, FastAPI, pgvector, AWS and GCP</dd>
         </div>
         <div>
           <dt>Location & availability</dt>
@@ -225,7 +225,14 @@ function renderProjects(projects) {
       <div class="v3-staggered-grid">
         ${projects.map((proj, i) => {
           const href = proj.href && proj.href !== "#" ? proj.href : "";
+          const repo = proj.repo && proj.repo !== "#" ? proj.repo : "";
           const isExternal = href.startsWith("http");
+          // With a separate code link the card holds two real links, so it
+          // can't itself be an <a> (links can't be nested).
+          const links = repo
+            ? `${href ? `<a class="v3-project-link" href="${escapeHtml(href)}" ${isExternal ? 'target="_blank" rel="noreferrer"' : ""}>${isExternal ? "Live ↗" : "Read →"}</a>` : ""}
+               <a class="v3-project-link" href="${escapeHtml(repo)}" target="_blank" rel="noreferrer">Code ↗</a>`
+            : href ? `<span class="v3-project-link">${isExternal ? "Visit ↗" : "Read →"}</span>` : "";
           const inner = `
             <div class="v3-project-content">
               <div class="v3-project-type">${escapeHtml(proj.type)}</div>
@@ -233,7 +240,7 @@ function renderProjects(projects) {
               <p class="v3-project-summary">${escapeHtml(proj.summary)}</p>
               <div class="v3-project-meta">
                 ${proj.status ? `<span class="v3-status v3-status-live">${escapeHtml(proj.status)}</span>` : ""}
-                ${href ? `<span class="v3-project-link">${isExternal ? "Visit ↗" : "Read →"}</span>` : ""}
+                ${links}
               </div>
               <div class="v3-tags" style="margin-top: var(--space-2);">
                 ${(proj.tags || []).map(t => `<span class="v3-tag">${escapeHtml(t)}</span>`).join("")}
@@ -242,10 +249,55 @@ function renderProjects(projects) {
           const style = `background-image: ${gradients[i % gradients.length]};`;
           // Only emit a real link when there is somewhere to go; otherwise a
           // non-navigating card avoids dead "#" anchors.
+          if (repo) return `<article class="v3-project-card reveal-up" style="${style}">${inner}</article>`;
           return href
             ? `<a href="${escapeHtml(href)}" class="v3-project-card reveal-up" style="${style}" ${isExternal ? 'target="_blank" rel="noreferrer"' : ""}>${inner}</a>`
             : `<article class="v3-project-card v3-project-card-static reveal-up" style="${style}">${inner}</article>`;
         }).join("")}
+      </div>
+    </section>`;
+}
+
+/* ── Education & leadership ── */
+function summaryLines(text) {
+  return String(text || "")
+    .split(/\n+/)
+    .map((line) => line.replace(/^\s*[-•]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+function renderBackground(education, responsibilities) {
+  if (!education?.length && !responsibilities?.length) return "";
+  const item = (title, meta, period, lines = []) => `
+    <li class="background-item">
+      <div class="background-item-head">
+        <h3>${escapeHtml(title)}</h3>
+        ${period ? `<span class="v3-timeline-period">${escapeHtml(period)}</span>` : ""}
+      </div>
+      ${meta ? `<p class="background-meta">${escapeHtml(meta)}</p>` : ""}
+      ${lines.length ? `<ul class="v3-timeline-highlights">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
+    </li>`;
+  return `
+    <section class="v3-section v3-container" aria-labelledby="background-title">
+      <div class="reveal-up" style="margin-bottom: var(--space-5);">
+        <span class="eyebrow">Background</span>
+        <h2 id="background-title">Education & leadership</h2>
+      </div>
+      <div class="v3-grid v3-grid-2 stagger-children">
+        ${education?.length ? `
+        <article class="v3-card v3-card-static reveal-up">
+          <span class="eyebrow">Education</span>
+          <ul class="background-list">
+            ${education.map((e) => item(e.degree, [e.school, e.location, e.grade].filter(Boolean).join(" · "), e.period)).join("")}
+          </ul>
+        </article>` : ""}
+        ${responsibilities?.length ? `
+        <article class="v3-card v3-card-static reveal-up">
+          <span class="eyebrow">Leadership & community</span>
+          <ul class="background-list">
+            ${responsibilities.map((r) => item(r.title, "", r.period, summaryLines(r.summary))).join("")}
+          </ul>
+        </article>` : ""}
       </div>
     </section>`;
 }
@@ -315,6 +367,7 @@ export function renderHomeMarkup(content) {
     ${renderExperience(content.experience)}
     ${renderSkillsSection(content.skills)}
     ${renderProjects(content.projects)}
+    ${renderBackground(content.education, content.responsibilities)}
     ${renderQuickAnswers(content.profile, content.skills)}
     ${renderMiniProjects(content.miniProjects)}
     ${renderGithub(content.profile)}

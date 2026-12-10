@@ -1,47 +1,65 @@
-# Mohammad Sameer — AI/ML Engineer Portfolio
+# Mohammad Sameer — AI Engineer Portfolio
 
-> First-party reference for Mohammad Sameer, a Generative AI developer and AI/ML engineer based in Greater Noida, India.
+> First-party reference for Mohammad Sameer, an AI Engineer at PrudentBit building production LLM systems, RAG and AI agents, based in Delhi NCR, India.
 
 ## Canonical source
 
 - Website: https://sam18.xyz/
 - Contact: hello@sam18.xyz
 - Phone: +91 8603829005
-- Availability: Immediately available to join
 - LinkedIn: https://linkedin.com/in/connect-to-sam-xyz
 - GitHub: https://github.com/sam0786-xyz
 - Résumé: https://sam18.xyz/assets/mohammad-sameer-resume.pdf
 
 ## Professional summary
 
-Mohammad Sameer builds production-oriented Generative AI applications and AI/ML workflows. His work focuses on retrieval-augmented generation (RAG), LLM applications, FastAPI backends, cloud infrastructure, evaluation-minded product workflows, and practical interfaces that keep people in control.
+Mohammad Sameer is an AI Engineer shipping production LLM systems (tool-using agents, cited RAG, PII protection, LLM observability) with Python, FastAPI, LangGraph and pgvector on AWS and GCP.
 
-Current role: Generative AI Developer Intern at AI Zoned.
-Education: B.Tech in Computer Science with an AI & ML specialization at Sharda University.
-Location: Greater Noida, India.
+Current role: AI Engineer at PrudentBit (since Oct 2026), on ImmuneFiles-PII, a privacy-first document intelligence platform.
+Previous role: Generative AI Developer Intern at KlipKanvas, formerly AIZoned (Oct 2025 – Jul 2026).
+Education: B.Tech in Computer Science and Engineering (AI and ML) at Sharda University, Greater Noida; CGPA 8.05/10; graduating May 2027.
+Location: Delhi NCR, India.
 Open to: AI/ML, Generative AI, and backend engineering opportunities.
+
+## Experience highlights
+
+- PrudentBit: LangGraph document assistant that plans answers, uses tools (search, math, charts, Excel) and checks every sentence against sources — 93% accuracy, 100% of answers cited.
+- PrudentBit: privacy layer that masks personal data before it reaches the LLM — passed 40/40 red-team attacks with zero data leaks.
+- PrudentBit: production on AWS with Docker, GitHub Actions CI/CD, PostgreSQL (pgvector), Redis and monitoring; led a 4-person rollout of paid plans with usage-based billing and spend caps.
+- KlipKanvas: Gemini and Qdrant semantic retrieval and AI answer-sheet grading for a CA exam-prep platform; a real-time voice AI agent (ElevenLabs, Twilio) and FastAPI services on AWS and DynamoDB.
 
 ## Areas of expertise
 
-- Generative AI, LLM applications, prompt and product workflows
-- RAG, LangChain, Qdrant, semantic retrieval, and evaluation
-- Python, FastAPI, SQL, JWT authentication, and backend APIs
-- AWS, GCP, Azure, DynamoDB, and cloud-integrated AI products
-- Machine learning with scikit-learn and TensorFlow
+- Languages: Python, TypeScript, JavaScript, SQL, C++, Java
+- AI/LLM: RAG, AI agents, tool calling, LangGraph, LangChain, LiteLLM, Gemini, LLM evaluation, PyTorch, OpenCV
+- Backend: FastAPI, REST APIs, Pydantic, JWT, OAuth, webhooks, async workers, Next.js, React
+- Databases: PostgreSQL, pgvector, Redis, Qdrant, Pinecone, Supabase, Firestore, DynamoDB
+- Cloud/MLOps: AWS, GCP (Cloud Run, Pub/Sub), Docker, GitHub Actions CI/CD, Langfuse, Prometheus, Sentry
 
 ## Selected work
 
-- Personal CFO: AI Financial Guardian — a Gemini 2.5 Flash, FastAPI, and Cloud Firestore financial dashboard connected to iPhone Shortcuts.
-- Technova Society Website — a Next.js and Supabase event platform with a gamified dashboard and QR attendance.
-- Gmail Newsletters to Podcast — an automation pipeline using Gmail API, Gemini 2.5 Flash, ElevenLabs, and Pydub.
-- AI CA Exam Preparation Platform — an AI Zoned product for automated answer grading and semantic study-material retrieval using Gemini, Qdrant, FastAPI, AWS, and Next.js.
+- AgentCFO: Autonomous Personal Finance Agent — voice and text spending agent reconciling bank alerts in real time via Gmail, Pub/Sub and webhooks, with deterministic money logic. Live: https://cfo.sam18.xyz · Code: https://github.com/sam0786-xyz/personal-cfo
+- SelfMax: Personal Improvement Platform — phone-first platform on Cloud Run with one model gateway enforcing data classes, token caps and cost limits; Gemini vision meal-macro estimates. Code: https://github.com/sam0786-xyz/selfmax
+- Technova Society Platform — Next.js and Supabase event platform for 800+ students with an offline-ready QR attendance scanner (5,000+ scans at a 24-hour hackathon). https://www.technovashardauniversity.in
+- AI CA Exam Preparation Platform — KlipKanvas product for automated answer grading and semantic study-material retrieval.
+- Gmail Newsletters to Podcast — automation pipeline using Gmail API, Gemini, ElevenLabs and Pydub.
+
+## Leadership
+
+- Organizer, Databricks User Group Noida (Jul 2026 – present)
+- President, Technova, Technical Society of Sharda University (Sep 2025 – Aug 2026)
+
+## Certifications
+
+- Machine Learning Specialization — Stanford and DeepLearning.AI
+- AWS Cloud Quest: Cloud Practitioner — AWS
 
 ## Recruiter quick answers
 
-- What does Mohammad Sameer build? Production-oriented LLM and RAG applications, FastAPI services, and cloud-connected AI product workflows.
-- What are his strongest technical areas? Generative AI, RAG, LangChain, Python, FastAPI, SQL, AWS, GCP, Azure, DynamoDB, Qdrant, and evaluation-minded product development.
+- What does Mohammad Sameer build? Production LLM systems: tool-using agents, cited RAG, PII protection and LLM observability.
+- What are his strongest technical areas? Python, FastAPI, LangGraph, RAG, pgvector, PostgreSQL, Redis, AWS and GCP.
 - What opportunities is he considering? AI/ML, Generative AI, and backend engineering roles.
-- Is he available to join? Yes, immediately.
+- When does he graduate? May 2027 (B.Tech CSE, AI and ML, Sharda University).
 
 ## Primary pages
 
