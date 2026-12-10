@@ -171,8 +171,8 @@ npm test         # Focus OS tests: data model, sync client, and the SQL (in-proc
 ## Author
 
 **Mohammad Sameer**  
-Generative AI Developer Intern at AI Zoned  
-B.Tech CS (AI & ML) — Sharda University
+AI Engineer at PrudentBit  
+B.Tech CSE (AI & ML) — Sharda University, graduating May 2027
 
 📧 [hello@sam18.xyz](mailto:hello@sam18.xyz)  
 🔗 [linkedin.com/in/connect-to-sam-xyz](https://linkedin.com/in/connect-to-sam-xyz)  

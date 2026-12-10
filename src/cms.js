@@ -169,7 +169,8 @@ function renderCms() {
           { key: "summary", label: "Summary", type: "textarea" },
           { key: "impact", label: "Impact", type: "text" },
           { key: "tags", label: "Tags (comma separated)", type: "tags" },
-          { key: "href", label: "Link URL", type: "text" }
+          { key: "href", label: "Link URL (live site)", type: "text" },
+          { key: "repo", label: "Code URL (GitHub)", type: "text" }
         ])}
 
         <!-- Mini Projects (ongoing smaller builds; separate from Selected Work) -->
@@ -186,7 +187,8 @@ function renderCms() {
           { key: "degree", label: "Degree", type: "text" },
           { key: "school", label: "School", type: "text" },
           { key: "location", label: "Location", type: "text" },
-          { key: "period", label: "Period", type: "text" }
+          { key: "period", label: "Period", type: "text" },
+          { key: "grade", label: "Grade (e.g. CGPA 8.05 / 10)", type: "text" }
         ])}
 
         <!-- Responsibilities -->
@@ -364,7 +366,7 @@ const cardSchemas = {
   projects: [
     { key: "title", type: "text" }, { key: "type", type: "text" }, { key: "status", type: "text" },
     { key: "summary", type: "textarea" }, { key: "impact", type: "text" }, { key: "tags", type: "tags" },
-    { key: "href", type: "text" }
+    { key: "href", type: "text" }, { key: "repo", type: "text" }
   ],
   miniProjects: [
     { key: "title", type: "text" }, { key: "summary", type: "textarea" }, { key: "date", type: "text" },
@@ -372,7 +374,7 @@ const cardSchemas = {
   ],
   education: [
     { key: "degree", type: "text" }, { key: "school", type: "text" }, { key: "location", type: "text" },
-    { key: "period", type: "text" }
+    { key: "period", type: "text" }, { key: "grade", type: "text" }
   ],
   responsibilities: [
     { key: "title", type: "text" }, { key: "period", type: "text" }, { key: "summary", type: "textarea" }
