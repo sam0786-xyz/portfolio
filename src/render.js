@@ -1,7 +1,7 @@
 import { getSiteContent } from "./content-store.js";
 
 export const pages = [
-  { label: "Workbench", href: "/", id: "home" },
+  { label: "Home", href: "/", id: "home" },
   { label: "Focus OS", href: "/focus/", id: "focus" },
   { label: "Certificates", href: "/certificates/", id: "certificates" },
   { label: "Blog", href: "/blog/", id: "blog" },
@@ -114,80 +114,110 @@ export function formatDate(value) {
   return new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(new Date(value));
 }
 
+/* ── Site chrome ──
+   One header and one footer, rendered by the server for the home page (so it
+   is crawlable and needs no JavaScript) and by mountShell everywhere else. */
+export const navItems = [
+  { label: "Work", href: "/#work", id: "work" },
+  { label: "Experience", href: "/#experience", id: "experience" },
+  { label: "Writing", href: "/blog/", id: "blog" },
+  { label: "Certificates", href: "/certificates/", id: "certificates" },
+  { label: "Focus OS", href: "/focus/", id: "focus" }
+];
+
+function navLinks(active, className) {
+  return navItems
+    .map((item) => `<a class="${className}" href="${item.href}"${item.id === active ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`)
+    .join("");
+}
+
+export function renderSiteHeader(active = "home", profile = {}) {
+  const resume = profile.resumeUrl || "/assets/mohammad-sameer-resume.pdf";
+  return `
+      <div class="nav-bar">
+        <a class="nav-brand" href="/" aria-label="${escapeHtml(profile.name || "Mohammad Sameer")}, home">
+          <span class="nav-mark" aria-hidden="true">MS</span>
+          <span class="nav-name">${escapeHtml(profile.name || "Mohammad Sameer")}</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">${navLinks(active, "nav-link")}</nav>
+        <div class="nav-actions">
+          ${profile.availability ? `<span class="nav-status"><span class="status-dot" aria-hidden="true"></span>${escapeHtml(profile.availability)}</span>` : ""}
+          <a class="v3-btn v3-btn-primary v3-btn-sm" href="${escapeHtml(resume)}" download>Résumé</a>
+          <details class="nav-menu">
+            <summary aria-label="Menu"><span></span><span></span></summary>
+            <nav class="nav-sheet" aria-label="Primary">${navLinks(active, "nav-sheet-link")}</nav>
+          </details>
+        </div>
+      </div>`;
+}
+
+export function renderSiteFooter(profile = {}) {
+  const year = new Date().getFullYear();
+  const phoneHref = profile.phone ? profile.phone.replace(/[^+\d]/g, "") : "";
+  const socials = (profile.socials || []).filter((link) => link?.href && !/^mailto:/i.test(link.href));
+  const external = (href) => (href.startsWith("http") ? ' target="_blank" rel="noreferrer"' : "");
+  return `
+      <div class="v3-container site-footer-inner">
+        <section class="footer-cta" id="contact" aria-labelledby="contact-title">
+          <p class="kicker">${profile.availability ? `<span class="status-dot" aria-hidden="true"></span>${escapeHtml(profile.availability)}` : "Contact"}</p>
+          <h2 id="contact-title" class="footer-title" data-reveal>Have a hard AI problem? <em>Let’s talk.</em></h2>
+          ${profile.email ? `
+          <div class="footer-email-row" data-reveal style="--i:1">
+            <a class="footer-email" href="mailto:${escapeHtml(profile.email)}">${escapeHtml(profile.email)}</a>
+            <button class="copy-btn" type="button" data-copy="${escapeHtml(profile.email)}">Copy</button>
+          </div>` : ""}
+          <div class="footer-actions" data-reveal style="--i:2">
+            ${profile.phone ? `<a class="v3-btn v3-btn-glass" href="tel:${escapeHtml(phoneHref)}">Call ${escapeHtml(profile.phone)}</a>` : ""}
+            <a class="v3-btn v3-btn-glass" href="${escapeHtml(profile.resumeUrl || "/assets/mohammad-sameer-resume.pdf")}" download>Download résumé</a>
+          </div>
+        </section>
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <strong>${escapeHtml(profile.name || "Mohammad Sameer")}</strong>
+            <p>${escapeHtml([profile.role, profile.company && `at ${profile.company}`].filter(Boolean).join(" "))}${profile.location ? ` · ${escapeHtml(profile.location)}` : ""}</p>
+          </div>
+          <nav class="footer-col" aria-label="Pages">
+            <span class="footer-label">Pages</span>
+            <a href="/">Home</a>
+            ${navItems.map((item) => `<a href="${item.href}">${escapeHtml(item.label)}</a>`).join("")}
+            <a href="/linkedin/">LinkedIn posts</a>
+          </nav>
+          <div class="footer-col">
+            <span class="footer-label">Elsewhere</span>
+            ${socials.map((link) => `<a href="${escapeHtml(link.href)}"${external(link.href)}>${escapeHtml(link.label)}</a>`).join("")}
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© ${year} ${escapeHtml(profile.name || "Mohammad Sameer")}</span>
+          <a href="#top" class="back-to-top">Back to top ↑</a>
+        </div>
+      </div>`;
+}
+
 export function mountShell(active = "home") {
-  // Ensure background layering
-  if (!document.querySelector(".void-bg")) {
-    document.body.insertAdjacentHTML(
-      "afterbegin",
-      `<div class="void-bg"></div>
-       <div class="grid-pattern"></div>
-       <div class="noise-overlay"></div>
-       <div class="glow-orb orb-1"></div>
-       <div class="glow-orb orb-2"></div>`
-    );
-    const voidBg = document.querySelector(".void-bg");
-    document.addEventListener("mousemove", (e) => {
-      voidBg.style.setProperty("--mouse-x", `${e.clientX}px`);
-      voidBg.style.setProperty("--mouse-y", `${e.clientY}px`);
-    });
-  }
   const { profile } = getSiteContent();
   const header = document.querySelector("[data-site-header]");
   const footer = document.querySelector("[data-site-footer]");
-  
-  if (header) {
-    header.innerHTML = `
-      <nav class="v3-dock" aria-label="Primary navigation">
-        ${pages
-          .map(
-            (page) => `
-              <a class="v3-dock-link ${page.id === active ? "is-active" : ""}" href="${page.href}">
-                ${escapeHtml(page.label)}
-              </a>
-            `
-          )
-          .join("")}
-      </nav>
-    `;
-  }
+  if (header) header.innerHTML = renderSiteHeader(active, profile);
+  if (footer) footer.innerHTML = renderSiteFooter(profile);
+  if (!document.getElementById("top")) document.body.id = document.body.id || "top";
 
-  if (footer) {
-    const year = new Date().getFullYear();
-    const phoneHref = profile.phone ? profile.phone.replace(/[^+\d]/g, "") : "";
-    footer.innerHTML = `
-      <div class="v3-container v3-footer">
-        <div class="v3-footer-cta">
-          <span class="eyebrow">${escapeHtml(profile.availability || "Available for opportunities")}</span>
-          <h2>Let's build something together.</h2>
-          <p class="lede" style="margin: var(--space-2) auto var(--space-4);">I'm always interested in challenging AI/ML roles and collaborations.</p>
-          <div class="v3-hero-ctas footer-contact-actions">
-            ${profile.email ? `<a class="v3-btn v3-btn-primary" href="mailto:${escapeHtml(profile.email)}">Email me</a>` : ""}
-            ${profile.phone ? `<a class="v3-btn v3-btn-glass" href="tel:${escapeHtml(phoneHref)}">Call ${escapeHtml(profile.phone)}</a>` : ""}
-          </div>
-        </div>
-        <div class="v3-footer-grid">
-          <div class="v3-footer-brand">
-            <strong style="font-family: var(--font-display); font-size: 1.2rem;">${escapeHtml(profile.name)}</strong>
-            <p>${escapeHtml(profile.summary)}</p>
-          </div>
-          <div class="v3-footer-links">
-            <span class="mono-text" style="color: var(--text-dark); margin-bottom: var(--space-1); display: block; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem;">Pages</span>
-            ${pages.map(p => `<a href="${p.href}">${escapeHtml(p.label)}</a>`).join("")}
-          </div>
-          <div class="v3-footer-links">
-            <span class="mono-text" style="color: var(--text-dark); margin-bottom: var(--space-1); display: block; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem;">Connect</span>
-            ${(profile.socials || [])
-              .map((link) => `<a href="${escapeHtml(link.href)}" ${link.href.startsWith("http") ? 'target="_blank" rel="noreferrer"' : ""}>${escapeHtml(link.label)}</a>`)
-              .join("")}
-          </div>
-        </div>
-        <div class="v3-footer-bottom">
-          <span>© ${year} ${escapeHtml(profile.name)}. All rights reserved.</span>
-          <button class="v3-back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">Back to top ↑</button>
-        </div>
-      </div>
-    `;
-  }
+  // Close the mobile menu after choosing a link (same-page anchors don't reload).
+  header?.querySelectorAll(".nav-sheet-link").forEach((link) => {
+    link.addEventListener("click", () => link.closest("details")?.removeAttribute("open"));
+  });
+
+  footer?.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Press ⌘C";
+      }
+      window.setTimeout(() => { button.textContent = "Copy"; }, 1800);
+    });
+  });
 }
 
 export function renderPills(items) {

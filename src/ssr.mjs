@@ -19,8 +19,8 @@ import {
   responsibilities,
   skills
 } from "./data/content.js";
-import { pages, escapeHtml } from "./render.js";
-import { portfolioAnswers, renderHomeMarkup } from "./home-view.js";
+import { escapeHtml, renderSiteFooter, renderSiteHeader } from "./render.js";
+import { markupHash, portfolioAnswers, renderHomeMarkup } from "./home-view.js";
 
 export function defaultContent() {
   return structuredClone({
@@ -74,38 +74,12 @@ function mergeSkills(baseSkills, overrideSkills) {
   return merged.length ? merged : baseSkills;
 }
 
-function renderHeader(active = "home") {
-  return `
-      <nav class="v3-dock" aria-label="Primary navigation">
-        ${pages
-          .map((page) => `<a class="v3-dock-link ${page.id === active ? "is-active" : ""}" href="${page.href}">${escapeHtml(page.label)}</a>`)
-          .join("")}
-      </nav>`;
+function renderHeader(active = "home", content) {
+  return renderSiteHeader(active, content?.profile || {});
 }
 
 function renderFooter(content) {
-  const p = content.profile;
-  const phoneHref = p.phone ? p.phone.replace(/[^+\d]/g, "") : "";
-  return `
-      <div class="v3-container v3-footer">
-        <div class="v3-footer-cta">
-          <span class="eyebrow">${escapeHtml(p.availability || "Available for opportunities")}</span>
-          <h2>Let's build something together.</h2>
-          <p class="lede" style="margin: var(--space-2) auto var(--space-4);">I’m interested in challenging AI/ML roles and collaborations.</p>
-          <div class="v3-hero-ctas footer-contact-actions">
-            ${p.email ? `<a class="v3-btn v3-btn-primary" href="mailto:${escapeHtml(p.email)}">Email me</a>` : ""}
-            ${p.phone ? `<a class="v3-btn v3-btn-glass" href="tel:${escapeHtml(phoneHref)}">Call ${escapeHtml(p.phone)}</a>` : ""}
-          </div>
-        </div>
-        <div class="v3-footer-brand">
-          <strong>${escapeHtml(p.name)}</strong>
-        </div>
-        <div class="v3-footer-links">
-          ${(p.socials || [])
-            .map((link) => `<a href="${escapeHtml(link.href)}" ${link.href.startsWith("http") ? 'target="_blank" rel="noreferrer"' : ""}>${escapeHtml(link.label)}</a>`)
-            .join("")}
-        </div>
-      </div>`;
+  return renderSiteFooter(content.profile);
 }
 
 function renderCertificatesMarkup(certificates = []) {
@@ -218,14 +192,14 @@ export function renderPublicDocument(template, content, page) {
   const view = views[page];
   if (!view) return template;
   return template
-    .replace(/<header\b([^>]*)>[\s\S]*?<\/header>/, `<header$1>${renderHeader(view.active)}</header>`)
+    .replace(/<header\b([^>]*)>[\s\S]*?<\/header>/, `<header$1>${renderHeader(view.active, content)}</header>`)
     .replace(new RegExp(`<main id="${view.rootId}">[\\s\\S]*?<\\/main>`), `<main id="${view.rootId}">${view.markup}</main>`)
     .replace(/<footer\b([^>]*)>[\s\S]*?<\/footer>/, `<footer$1>${renderFooter(content)}</footer>`);
 }
 
 export function renderBlogPostDocument(template, content, post) {
   return template
-    .replace(/<header\b([^>]*)>[\s\S]*?<\/header>/, `<header$1>${renderHeader("blog")}</header>`)
+    .replace(/<header\b([^>]*)>[\s\S]*?<\/header>/, `<header$1>${renderHeader("blog", content)}</header>`)
     .replace(/<main id="post-root">[\s\S]*?<\/main>/, `<main id="post-root">${renderBlogPostMarkup(post)}</main>`)
     .replace(/<footer\b([^>]*)>[\s\S]*?<\/footer>/, `<footer$1>${renderFooter(content)}</footer>`);
 }
@@ -273,9 +247,10 @@ export function renderHomeDocument(template, content) {
       }
     ]
   };
+  const homeMarkup = renderHomeMarkup(content);
   return template
-    .replace("<!--SSR-HEADER-->", renderHeader("home"))
-    .replace("<!--SSR-HOME-->", renderHomeMarkup(content))
+    .replace("<!--SSR-HEADER-->", renderHeader("home", content))
+    .replace('<main id="home-root"><!--SSR-HOME-->', `<main id="home-root" data-ssr-hash="${markupHash(homeMarkup)}">${homeMarkup}`)
     .replace("<!--SSR-FOOTER-->", renderFooter(content))
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>`);
 }

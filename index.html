@@ -2,13 +2,14 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8">
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mohammad Sameer — AI Engineer | LLM Systems, RAG & AI Agents</title>
     <meta name="description" content="Mohammad Sameer is an AI Engineer at PrudentBit shipping production LLM systems: tool-using agents, cited RAG, PII protection and LLM observability with Python, FastAPI, LangGraph and pgvector on AWS and GCP.">
     <meta name="author" content="Mohammad Sameer">
     <meta name="keywords" content="Mohammad Sameer, AI Engineer, LLM Systems, RAG, AI Agents, LangGraph, FastAPI, pgvector, Python, AWS, GCP, PrudentBit">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#05070d">
+    <meta name="theme-color" content="#0b0a09">
     <link rel="canonical" href="https://sam18.xyz/">
     <link rel="alternate" type="application/rss+xml" title="Mohammad Sameer — AI/ML Field Notes" href="https://sam18.xyz/blog/rss.xml">
     <link rel="alternate" type="text/plain" title="Mohammad Sameer — AI-readable portfolio reference" href="https://sam18.xyz/llms.txt">
@@ -83,24 +84,22 @@
 
     <script>
       (() => {
-        // Theme is always dark/void in v3
-        document.documentElement.dataset.theme = "dark";
+        const root = document.documentElement;
+        root.dataset.theme = "dark";
+        // Hidden starting states for motion only apply with this class. If the
+        // app script never runs, drop it so the page is never left blank.
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+          root.classList.add("motion");
+          setTimeout(() => { if (!window.__motionBooted) { root.classList.remove("motion"); window.__motionOff = true; } }, 3500);
+        }
       })();
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="/v3.css">
   </head>
-  <body>
-
-    <div id="globalLoader" class="global-loader" role="status" aria-live="polite" aria-label="Loading page">
-      <div class="loader-spinner"></div>
-    </div>
-    <script>
-      window.addEventListener('load', () => window.setTimeout(() => {
-        if (window.__portfolioLoaderReady) return;
-        const loader = document.getElementById('globalLoader');
-        if (loader) { loader.classList.add('hidden'); loader.setAttribute('aria-hidden', 'true'); setTimeout(() => loader.remove(), 500); }
-      }, 3000));
-    </script>
+  <body id="top">
+    <a class="skip-link" href="#home-root">Skip to content</a>
 
     <div class="app-shell">
       <header class="site-header" data-site-header><!--SSR-HEADER--></header>

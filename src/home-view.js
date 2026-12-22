@@ -1,91 +1,228 @@
 /**
- * V3 Home View — Final Quality Pass
- * Premium homepage with hero stats, full-width experience timeline,
- * grouped tech capabilities, project case studies, and full footer.
+ * Home view (v4, "Field notes" redesign).
+ *
+ * Rendered on the server for the first paint and again in the browser after
+ * the live CMS content loads, so everything here must be plain string work
+ * (no window/document). Motion hooks are data attributes that
+ * src/animations.js picks up; without JavaScript the page reads complete.
  */
-import { escapeHtml, skillIcon } from "./render.js";
-import { getSiteContent } from "./content-store.js";
+import { escapeHtml } from "./render.js";
 
-/* ── Hero ── */
-function resolveMetricValue(value, { projectCount, certCount }) {
-  if (value === "auto:projects") return `${projectCount}+`;
-  if (value === "auto:certs") return `${certCount}+`;
-  return value;
+const DEFAULT_HEADLINE = "I build LLM systems that *cite their sources* and keep private data *private.*";
+const DEFAULT_STATEMENT =
+  "Most AI demos break the first time a real user touches them. I work on the parts that keep them standing: retrieval that cites its sources, guardrails that keep personal data away from the model, and monitoring that shows when quality slips.";
+
+/* ── Text helpers ── */
+
+/** Escape, then turn *phrase* into <em>phrase</em>. */
+function emphasis(text) {
+  return escapeHtml(text).replace(/\*(.+?)\*/g, "<em>$1</em>");
 }
 
-function renderHero(profile, projects, certificates) {
-  const projectCount = projects?.length || 0;
-  const certCount = certificates?.length || 0;
-  const metrics = Array.isArray(profile.metrics) && profile.metrics.length
-    ? profile.metrics
-    : [
-        { value: "auto:projects", label: "Shipped projects" },
-        { value: "auto:certs", label: "Certifications" },
-        { value: "3", label: "Cloud platforms" },
-        { value: "∞", label: "Curiosity" }
-      ];
+/** Wrap each word in masked spans for the staggered hero entrance. */
+function maskedWords(text) {
+  let index = 0;
+  return emphasis(text)
+    .split(/(<em>|<\/em>|\s+)/)
+    .filter((part) => part !== "")
+    .map((part) => {
+      if (part === "<em>" || part === "</em>" || /^\s+$/.test(part)) return part;
+      return `<span class="wm"><span class="w" style="--i:${index++}">${part}</span></span>`;
+    })
+    .join("");
+}
+
+/** Wrap each word for the scroll-scrubbed statement. */
+function scrubWords(text) {
+  return escapeHtml(text)
+    .split(/(\s+)/)
+    .map((part) => (/^\s+$/.test(part) || !part ? part : `<span class="w">${part}</span>`))
+    .join("");
+}
+
+/** Highlights sometimes arrive as one string with literal "\n" separators. */
+function highlightLines(list) {
+  return (Array.isArray(list) ? list : [list])
+    .flatMap((item) => String(item || "").split(/\\n|\n/))
+    .map((line) => line.replace(/^\s*[-•]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+/** Bold the numbers that carry the proof (93%, 40/40, 5,000+, 4-person). */
+function boldFigures(escaped) {
+  // The lookbehind keeps entity digits (&#039;) and digits inside words intact.
+  return escaped.replace(/(?<![&#\w])(\d+(?:[.,]\d+)*(?:%|\/\d+|\+)?)/g, "<strong>$1</strong>");
+}
+
+function summaryLines(text) {
+  return String(text || "")
+    .split(/\\n|\n+/)
+    .map((line) => line.replace(/^\s*[-•]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+const external = (href) => (/^https?:/.test(href) ? ' target="_blank" rel="noreferrer"' : "");
+const cleanHref = (href) => (href && href !== "#" ? href : "");
+
+function sectionHead(id, title, note = "") {
+  return `
+        <header class="section-head">
+          <h2 id="${id}" data-reveal>${escapeHtml(title)}</h2>
+          ${note ? `<p class="section-note" data-reveal style="--i:1">${escapeHtml(note)}</p>` : ""}
+        </header>`;
+}
+
+/* ── Hero ── */
+function renderHero(profile) {
+  const phoneHref = profile.phone ? profile.phone.replace(/[^+\d]/g, "") : "";
+  const facts = [
+    ["Now", [profile.role, profile.company && `at ${profile.company}`].filter(Boolean).join(" ")],
+    ["Focus", "Agents, cited RAG, PII protection, LLM observability"],
+    ["Open to", "AI/ML, GenAI and backend roles"],
+    ["Education", profile.education]
+  ].filter(([, value]) => value);
 
   return `
-    <section class="v3-hero v3-container" aria-labelledby="v3-hero-title">
-      <div class="v3-hero-content reveal-up">
-        <div class="candidate-availability" aria-label="Availability and contact details">
-          <span class="candidate-availability-status">${escapeHtml(profile.availability || "Open to opportunities")}</span>
-          ${profile.phone ? `<a href="tel:${escapeHtml(profile.phone.replace(/[^+\d]/g, ""))}" aria-label="Call Mohammad Sameer at ${escapeHtml(profile.phone)}">${escapeHtml(profile.phone)}</a>` : ""}
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="v3-container hero-grid">
+        <div class="hero-copy">
+          <p class="kicker hero-in" style="--d:0">
+            ${profile.availability ? `<span class="status-dot" aria-hidden="true"></span><span>${escapeHtml(profile.availability)}</span><span class="kicker-sep" aria-hidden="true">/</span>` : ""}
+            <span>${escapeHtml(profile.location || "India")}</span>
+          </p>
+          <h1 id="hero-title" class="hero-title">
+            <span class="hero-name hero-in" style="--d:1">${escapeHtml(profile.name || "Mohammad Sameer")}<span class="sr-only">: </span></span>
+            <span class="hero-line">${maskedWords(profile.headline || DEFAULT_HEADLINE)}</span>
+          </h1>
+          <p class="hero-lede hero-in" style="--d:6">${escapeHtml(profile.summary || "")}</p>
+          <div class="hero-ctas hero-in" style="--d:7">
+            ${profile.email ? `<a class="v3-btn v3-btn-primary" href="mailto:${escapeHtml(profile.email)}" data-magnetic>Email me</a>` : ""}
+            <a class="v3-btn v3-btn-glass" href="${escapeHtml(profile.resumeUrl || "/assets/mohammad-sameer-resume.pdf")}" download data-magnetic>Download résumé</a>
+            ${profile.phone ? `<a class="text-link" href="tel:${escapeHtml(phoneHref)}">or call ${escapeHtml(profile.phone)}</a>` : ""}
+          </div>
         </div>
-        <span class="eyebrow">AI Engineer · LLM Systems · RAG & AI Agents</span>
-        <h1 id="v3-hero-title">${escapeHtml(profile.name)}</h1>
-        <p class="lede">${escapeHtml(profile.summary)}</p>
-        <div class="v3-hero-ctas">
-          <a class="v3-btn v3-btn-primary" href="${escapeHtml(profile.resumeUrl)}" download>Download Résumé</a>
-          ${profile.email ? `<a class="v3-btn v3-btn-glass" href="mailto:${escapeHtml(profile.email)}">Get in touch</a>` : ""}
-        </div>
+        ${renderTrace()}
       </div>
-
-      <!-- Stats bar -->
-      <div class="v3-grid v3-grid-4 stagger-children reveal-up" style="margin-top: var(--space-6);">
-        ${metrics.map((metric) => `
-        <div class="v3-stat">
-          <span class="v3-stat-value">${escapeHtml(resolveMetricValue(metric.value, { projectCount, certCount }))}</span>
-          <span class="v3-stat-label">${escapeHtml(metric.label)}</span>
-        </div>`).join("")}
+      <div class="v3-container">
+        <dl class="hero-facts hero-in" style="--d:8">
+          ${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}
+        </dl>
       </div>
     </section>`;
 }
 
-/* ── Recruiter brief ──
-   A compact, factual summary makes the page easy to scan for people and
-   straightforward for search and answer engines to cite accurately. */
-function renderRecruiterBrief(profile) {
-  const phoneHref = profile.phone ? profile.phone.replace(/[^+\d]/g, "") : "";
+/* The one moment on the page that should feel special: a step-by-step
+   picture of how the document assistant he built answers a question. It is
+   labelled as an illustration, and every figure in it comes from the résumé. */
+function renderTrace() {
+  const steps = [
+    ["Redact", "Names, phone numbers and IDs are masked before the model sees them."],
+    ["Plan", "A LangGraph agent breaks the question into steps."],
+    ["Use tools", "Search, maths, charts and Excel, only when a step needs them."],
+    ["Verify", "Every sentence is checked against the source it came from."],
+    ["Answer", "Returned with a citation for each claim."]
+  ];
   return `
-    <section class="v3-container recruiter-brief reveal-up" aria-labelledby="recruiter-brief-title">
-      <div class="recruiter-brief-intro">
-        <span class="eyebrow">Recruiter brief</span>
-        <h2 id="recruiter-brief-title">A quick read before the résumé.</h2>
-        <p class="lede">AI engineer shipping production LLM systems: tool-using agents, cited RAG, PII protection and LLM observability.</p>
+        <figure class="trace hero-in" style="--d:4" data-trace>
+          <div class="trace-head">
+            <span class="trace-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>immunefiles-pii · answer trace</span>
+          </div>
+          <div class="trace-query">
+            <span class="trace-label">Question</span>
+            <p>Summarise the lease signed by <span class="pii" data-mask="[NAME]">Jane Doe</span>, phone <span class="pii" data-mask="[PHONE]">98100 00000</span>.</p>
+          </div>
+          <ol class="trace-steps">
+            ${steps.map(([title, text], i) => `
+            <li class="trace-step" data-step>
+              <span class="trace-n">0${i + 1}</span>
+              <span class="trace-text"><strong>${title}</strong><span>${text}</span></span>
+              <span class="trace-state" aria-hidden="true"></span>
+            </li>`).join("")}
+          </ol>
+          <div class="trace-result" data-step>
+            <span><b>93%</b> answer accuracy</span>
+            <span><b>100%</b> of answers cited</span>
+            <span><b>40/40</b> red-team attacks blocked</span>
+          </div>
+          <figcaption>An illustration of the ImmuneFiles-PII document assistant I build at PrudentBit.</figcaption>
+        </figure>`;
+}
+
+/* ── Proof strip ── */
+function resolveMetricValue(value, { projectCount, certCount }) {
+  if (value === "auto:projects") return `${projectCount}`;
+  if (value === "auto:certs") return `${certCount}`;
+  return value;
+}
+
+function renderProof(profile, projects, certificates) {
+  const counts = { projectCount: projects?.length || 0, certCount: certificates?.length || 0 };
+  const metrics = Array.isArray(profile.metrics) && profile.metrics.length
+    ? profile.metrics
+    : [
+        { value: "auto:projects", label: "Shipped projects" },
+        { value: "800+", label: "Students impacted" },
+        { value: "40/40", label: "Red-team attacks blocked" }
+      ];
+  return `
+    <section class="proof" aria-label="Highlights">
+      <div class="v3-container">
+        <ul class="proof-list">
+          ${metrics.map((metric, i) => `
+          <li data-reveal style="--i:${i}">
+            <span class="proof-value" data-count>${escapeHtml(resolveMetricValue(metric.value, counts))}</span>
+            <span class="proof-label">${escapeHtml(metric.label)}</span>
+          </li>`).join("")}
+        </ul>
       </div>
-      <dl class="recruiter-facts">
-        <div>
-          <dt>Current role</dt>
-          <dd>${escapeHtml(profile.role)}${profile.company ? ` at ${escapeHtml(profile.company)}` : ""}</dd>
-        </div>
-        <div>
-          <dt>Open to</dt>
-          <dd>AI/ML, Generative AI, and backend engineering opportunities</dd>
-        </div>
-        <div>
-          <dt>Core strengths</dt>
-          <dd>LLM agents (LangGraph), cited RAG, PII protection, FastAPI, pgvector, AWS and GCP</dd>
-        </div>
-        <div>
-          <dt>Location & availability</dt>
-          <dd>${escapeHtml(profile.location)} · ${escapeHtml(profile.availability || "Open to opportunities")}</dd>
-        </div>
-      </dl>
-      <div class="recruiter-brief-actions">
-        ${profile.email ? `<a class="v3-btn v3-btn-primary" href="mailto:${escapeHtml(profile.email)}">Email Mohammad</a>` : ""}
-        ${profile.phone ? `<a class="v3-btn v3-btn-glass" href="tel:${escapeHtml(phoneHref)}">Call ${escapeHtml(profile.phone)}</a>` : ""}
-        <a class="v3-btn v3-btn-glass" href="${escapeHtml(profile.resumeUrl)}" download>Download résumé</a>
+    </section>`;
+}
+
+/* ── Statement: words light up as you scroll ── */
+function renderStatement(profile) {
+  return `
+    <section class="statement" aria-label="What I work on">
+      <div class="v3-container">
+        <p class="statement-text" data-scrub>${scrubWords(profile.statement || DEFAULT_STATEMENT)}</p>
+      </div>
+    </section>`;
+}
+
+/* ── Selected work (every project equal weight, in CMS order) ── */
+function renderWork(projects) {
+  if (!projects?.length) return "";
+  return `
+    <section class="section" id="work" aria-labelledby="work-title">
+      <div class="v3-container section-grid">
+        ${sectionHead("work-title", "Selected work", "Products I designed, built and shipped. Each one links to the live product or its code.")}
+        <ol class="work-list">
+          ${projects.map((project, i) => {
+            const href = cleanHref(project.href);
+            const repo = cleanHref(project.repo);
+            const primary = href || repo;
+            const [name, ...rest] = String(project.title || "").split(":");
+            const subtitle = rest.join(":").trim();
+            const meta = [project.type, project.status].filter(Boolean).join(" · ");
+            return `
+          <li class="work-item" data-reveal>
+            <span class="work-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+            <div class="work-body">
+              ${meta ? `<p class="work-meta">${escapeHtml(meta)}</p>` : ""}
+              <h3 class="work-title">
+                ${primary ? `<a href="${escapeHtml(primary)}"${external(primary)}>${escapeHtml(name.trim())}</a>` : escapeHtml(name.trim())}
+                ${subtitle ? `<span class="work-sub">${escapeHtml(subtitle)}</span>` : ""}
+              </h3>
+              <p class="work-summary">${escapeHtml(project.summary || "")}</p>
+              ${project.tags?.length ? `<p class="work-stack">${project.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</p>` : ""}
+            </div>
+            <div class="work-links">
+              ${href ? `<a class="arrow-link" href="${escapeHtml(href)}"${external(href)}>${/^https?:/.test(href) ? "Live" : "Read"} <span aria-hidden="true">↗</span></a>` : ""}
+              ${repo ? `<a class="arrow-link" href="${escapeHtml(repo)}" target="_blank" rel="noreferrer">Code <span aria-hidden="true">↗</span></a>` : ""}
+            </div>
+          </li>`;
+          }).join("")}
+        </ol>
       </div>
     </section>`;
 }
@@ -94,77 +231,139 @@ function renderRecruiterBrief(profile) {
 function renderExperience(experience) {
   if (!experience?.length) return "";
   return `
-    <section class="v3-section v3-container section-glow section-glow-teal">
-      <div class="reveal-up" style="margin-bottom: var(--space-5);">
-        <span class="eyebrow">Career</span>
-        <h2>Experience</h2>
-      </div>
-      <div class="v3-timeline stagger-children">
-        ${experience.map((exp, i) => `
-          <article class="v3-timeline-card reveal-up" style="transition-delay: ${i * 0.08}s">
-            <div class="v3-timeline-node"></div>
-            <div class="v3-timeline-header">
-              <div>
-                <h3 style="margin-bottom: 4px;">${escapeHtml(exp.role)}</h3>
-                <span style="color: var(--accent-1); font-weight: 500; font-size: 0.95rem;">${escapeHtml(exp.company)}</span>
-              </div>
-              <span class="v3-timeline-period">${escapeHtml(exp.period)}</span>
+    <section class="section" id="experience" aria-labelledby="experience-title">
+      <div class="v3-container section-grid">
+        ${sectionHead("experience-title", "Experience")}
+        <div class="exp-wrap" data-progress>
+        <span class="exp-rail" aria-hidden="true"><span></span></span>
+        <ol class="exp-list">
+          ${experience.map((job) => `
+          <li class="exp-item">
+            <div class="exp-meta" data-reveal>
+              <p class="exp-period">${escapeHtml(job.period || "")}</p>
+              <h3>${escapeHtml(job.role || "")}</h3>
+              <p class="exp-company">${escapeHtml(job.company || "")}</p>
             </div>
-            <ul class="v3-timeline-highlights">
-              ${(exp.highlights || []).map(h => `<li>${escapeHtml(h)}</li>`).join("")}
-            </ul>
-            <div class="v3-tags" style="margin-top: var(--space-3);">
-              ${(exp.tags || []).map(t => `<span class="v3-tag">${escapeHtml(t)}</span>`).join("")}
+            <div class="exp-detail">
+              <ul class="exp-points">
+                ${highlightLines(job.highlights).map((line, i) => `<li data-reveal style="--i:${i}">${boldFigures(escapeHtml(line))}</li>`).join("")}
+              </ul>
+              ${job.tags?.length ? `<p class="work-stack" data-reveal>${job.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</p>` : ""}
             </div>
-          </article>
-        `).join("")}
+          </li>`).join("")}
+        </ol>
+        </div>
       </div>
     </section>`;
 }
 
-/* ── Tech Stack (fixed: uses group not category) ── */
-function renderSkillsSection(skills) {
+/* ── Capabilities ── */
+function renderSkills(skills) {
   if (!skills?.length) return "";
-
-  const allSkills = skills.flatMap(g => g.items);
-  const trackContent = [...allSkills, ...allSkills]
-    .map(s => `<span class="v3-marquee-item">${escapeHtml(s)}</span>`)
-    .join(' <span class="v3-marquee-item" style="color:var(--accent-1);-webkit-text-stroke:0">·</span> ');
-
-  const groupCards = skills.map((g, i) => `
-    <div class="v3-card reveal-up" style="transition-delay: ${i * 0.1}s">
-      <span class="eyebrow" style="margin-bottom: var(--space-2); font-size: 0.75rem;">${escapeHtml(g.group || g.category || "Skills")}</span>
-      <div class="v3-tags">
-        ${g.items.map(item => `<span class="v3-tag">${skillIcon(item)} ${escapeHtml(item)}</span>`).join("")}
-      </div>
-    </div>
-  `).join("");
-
   return `
-    <section class="v3-section section-glow section-glow-purple">
-      <div class="v3-container" style="margin-bottom: var(--space-4);">
-        <div class="reveal-up">
-          <span class="eyebrow">Capabilities</span>
-          <h2>Tech Stack</h2>
+    <section class="section" id="skills" aria-labelledby="skills-title">
+      <div class="v3-container section-grid">
+        ${sectionHead("skills-title", "Capabilities")}
+        <div class="skills-grid">
+          ${skills.map((group, i) => `
+          <div class="skill-col" data-reveal style="--i:${i}">
+            <h3>${escapeHtml(group.group || group.category || "Skills")}</h3>
+            <ul>${(group.items || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+          </div>`).join("")}
         </div>
       </div>
-      <div class="v3-marquee-container reveal-up" style="margin-bottom: var(--space-5);">
-        <div class="v3-marquee-track">${trackContent}</div>
-        <div class="v3-marquee-track reverse">${trackContent}</div>
-      </div>
-      <div class="v3-container">
-        <div class="v3-grid v3-grid-3 stagger-children">
-          ${groupCards}
+    </section>`;
+}
+
+/* ── Background: education, leadership, certifications ── */
+function renderBackground(education, responsibilities, certificates) {
+  if (!education?.length && !responsibilities?.length && !certificates?.length) return "";
+  const year = (value) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value || "") : String(date.getFullYear());
+  };
+  const entry = (title, meta, period, lines = []) => `
+            <li class="bg-item" data-reveal>
+              <div class="bg-head"><h4>${escapeHtml(title)}</h4>${period ? `<span>${escapeHtml(period)}</span>` : ""}</div>
+              ${meta ? `<p class="bg-meta">${escapeHtml(meta)}</p>` : ""}
+              ${lines.length ? `<ul class="bg-lines">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
+            </li>`;
+  return `
+    <section class="section" id="background" aria-labelledby="background-title">
+      <div class="v3-container section-grid">
+        ${sectionHead("background-title", "Background")}
+        <div class="bg-grid">
+          <div class="bg-stack">
+          ${education?.length ? `
+          <div class="bg-col">
+            <h3 class="bg-label">Education</h3>
+            <ul>${education.map((e) => entry(e.degree, [e.school, e.location, e.grade].filter(Boolean).join(" · "), e.period)).join("")}</ul>
+          </div>` : ""}
+          ${certificates?.length ? `
+          <div class="bg-col">
+            <h3 class="bg-label">Certifications</h3>
+            <ul>${certificates.map((c) => entry(c.title, c.issuer, year(c.issuedAt))).join("")}</ul>
+            <a class="arrow-link" href="/certificates/">All certificates <span aria-hidden="true">→</span></a>
+          </div>` : ""}
+          </div>
+          ${responsibilities?.length ? `
+          <div class="bg-col">
+            <h3 class="bg-label">Leadership & community</h3>
+            <ul>${responsibilities.map((r) => entry(r.title, "", r.period, summaryLines(r.summary))).join("")}</ul>
+          </div>` : ""}
         </div>
+      </div>
+    </section>`;
+}
+
+/* ── Mini projects (hidden until the CMS has at least one) ── */
+function renderMiniProjects(miniProjects) {
+  if (!miniProjects?.length) return "";
+  const sorted = [...miniProjects].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const month = (value) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(date);
+  };
+  return `
+    <section class="section" id="building" aria-labelledby="mini-title">
+      <div class="v3-container section-grid">
+        ${sectionHead("mini-title", "Always building", "Smaller builds from the ongoing AI engineering journey.")}
+        <ul class="row-list">
+          ${sorted.map((mini) => {
+            const href = cleanHref(mini.href);
+            const inner = `
+              <span class="row-name">${escapeHtml(mini.title)}</span>
+              <span class="row-desc">${escapeHtml(mini.summary || "")}</span>
+              <span class="row-meta">${escapeHtml(month(mini.date))}</span>`;
+            return `<li data-reveal>${href ? `<a class="row" href="${escapeHtml(href)}"${external(href)}>${inner}<span class="row-arrow" aria-hidden="true">↗</span></a>` : `<div class="row">${inner}</div>`}</li>`;
+          }).join("")}
+        </ul>
+      </div>
+    </section>`;
+}
+
+/* ── GitHub (filled in the browser; stays hidden until it has data) ── */
+function renderGithub(profile) {
+  const githubSocial = (profile?.socials || []).find((link) => /github\.com/i.test(link.href || ""));
+  const profileUrl = githubSocial?.href || "https://github.com/sam0786-xyz";
+  return `
+    <section class="section" id="github" data-github-section hidden aria-labelledby="github-title">
+      <div class="v3-container section-grid">
+        <header class="section-head">
+          <h2 id="github-title" data-reveal>Recently on GitHub</h2>
+          <p class="section-note" data-reveal style="--i:1">Pulled live from GitHub, latest push first.</p>
+          <a class="arrow-link" href="${escapeHtml(profileUrl)}" target="_blank" rel="noreferrer">All repositories <span aria-hidden="true">↗</span></a>
+        </header>
+        <ul class="row-list" data-github-grid></ul>
       </div>
     </section>`;
 }
 
 /* Clear, on-page answers help recruiters and answer engines quote the
-   portfolio accurately. The same facts are also represented in the schema. */
+   portfolio accurately. The same facts feed the FAQPage schema. */
 export function portfolioAnswers(profile, skills) {
   const skillsSummary = (skills || [])
-    .flatMap((group) => Array.isArray(group.items) ? group.items : [])
+    .flatMap((group) => (Array.isArray(group.items) ? group.items : []))
     .slice(0, 8)
     .join(", ");
   const name = profile.name || "Mohammad Sameer";
@@ -188,188 +387,42 @@ export function portfolioAnswers(profile, skills) {
   ];
 }
 
-function renderQuickAnswers(profile, skills) {
+function renderAnswers(profile, skills) {
   return `
-    <section class="v3-section v3-container" aria-labelledby="quick-answers-title">
-      <div class="reveal-up" style="margin-bottom: var(--space-5);">
-        <span class="eyebrow">Quick answers</span>
-        <h2 id="quick-answers-title">The essentials, clearly answered.</h2>
-      </div>
-      <div class="v3-grid v3-grid-2 stagger-children">
-        ${portfolioAnswers(profile, skills).map((item) => `
-          <article class="v3-card reveal-up">
-            <h3 class="v3-row-title">${escapeHtml(item.question)}</h3>
+    <section class="section" id="answers" aria-labelledby="answers-title">
+      <div class="v3-container section-grid">
+        ${sectionHead("answers-title", "Quick answers")}
+        <div class="faq">
+          ${portfolioAnswers(profile, skills).map((item, i) => `
+          <details class="faq-item" data-reveal${i === 0 ? " open" : ""}>
+            <summary><span>${escapeHtml(item.question)}</span><span class="faq-icon" aria-hidden="true"></span></summary>
             <p>${escapeHtml(item.answer)}</p>
-          </article>`).join("")}
-      </div>
-    </section>`;
-}
-
-/* ── Projects (major work — unchanged "Selected Work" section) ── */
-function renderProjects(projects) {
-  if (!projects?.length) return "";
-
-  const gradients = [
-    "linear-gradient(135deg, rgba(79,172,254,0.15) 0%, transparent 60%)",
-    "linear-gradient(135deg, rgba(168,85,247,0.15) 0%, transparent 60%)",
-    "linear-gradient(135deg, rgba(52,211,153,0.12) 0%, transparent 60%)",
-    "linear-gradient(135deg, rgba(249,115,22,0.12) 0%, transparent 60%)"
-  ];
-
-  return `
-    <section class="v3-section v3-container section-glow section-glow-warm">
-      <div class="reveal-up" style="margin-bottom: var(--space-5);">
-        <span class="eyebrow">Portfolio</span>
-        <h2>Selected Work</h2>
-      </div>
-      <div class="v3-staggered-grid">
-        ${projects.map((proj, i) => {
-          const href = proj.href && proj.href !== "#" ? proj.href : "";
-          const repo = proj.repo && proj.repo !== "#" ? proj.repo : "";
-          const isExternal = href.startsWith("http");
-          // With a separate code link the card holds two real links, so it
-          // can't itself be an <a> (links can't be nested).
-          const links = repo
-            ? `${href ? `<a class="v3-project-link" href="${escapeHtml(href)}" ${isExternal ? 'target="_blank" rel="noreferrer"' : ""}>${isExternal ? "Live ↗" : "Read →"}</a>` : ""}
-               <a class="v3-project-link" href="${escapeHtml(repo)}" target="_blank" rel="noreferrer">Code ↗</a>`
-            : href ? `<span class="v3-project-link">${isExternal ? "Visit ↗" : "Read →"}</span>` : "";
-          const inner = `
-            <div class="v3-project-content">
-              <div class="v3-project-type">${escapeHtml(proj.type)}</div>
-              <h3 class="v3-project-title">${escapeHtml(proj.title)}</h3>
-              <p class="v3-project-summary">${escapeHtml(proj.summary)}</p>
-              <div class="v3-project-meta">
-                ${proj.status ? `<span class="v3-status v3-status-live">${escapeHtml(proj.status)}</span>` : ""}
-                ${links}
-              </div>
-              <div class="v3-tags" style="margin-top: var(--space-2);">
-                ${(proj.tags || []).map(t => `<span class="v3-tag">${escapeHtml(t)}</span>`).join("")}
-              </div>
-            </div>`;
-          const style = `background-image: ${gradients[i % gradients.length]};`;
-          // Only emit a real link when there is somewhere to go; otherwise a
-          // non-navigating card avoids dead "#" anchors.
-          if (repo) return `<article class="v3-project-card reveal-up" style="${style}">${inner}</article>`;
-          return href
-            ? `<a href="${escapeHtml(href)}" class="v3-project-card reveal-up" style="${style}" ${isExternal ? 'target="_blank" rel="noreferrer"' : ""}>${inner}</a>`
-            : `<article class="v3-project-card v3-project-card-static reveal-up" style="${style}">${inner}</article>`;
-        }).join("")}
-      </div>
-    </section>`;
-}
-
-/* ── Education & leadership ── */
-function summaryLines(text) {
-  return String(text || "")
-    .split(/\n+/)
-    .map((line) => line.replace(/^\s*[-•]\s*/, "").trim())
-    .filter(Boolean);
-}
-
-function renderBackground(education, responsibilities) {
-  if (!education?.length && !responsibilities?.length) return "";
-  const item = (title, meta, period, lines = []) => `
-    <li class="background-item">
-      <div class="background-item-head">
-        <h3>${escapeHtml(title)}</h3>
-        ${period ? `<span class="v3-timeline-period">${escapeHtml(period)}</span>` : ""}
-      </div>
-      ${meta ? `<p class="background-meta">${escapeHtml(meta)}</p>` : ""}
-      ${lines.length ? `<ul class="v3-timeline-highlights">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
-    </li>`;
-  return `
-    <section class="v3-section v3-container" aria-labelledby="background-title">
-      <div class="reveal-up" style="margin-bottom: var(--space-5);">
-        <span class="eyebrow">Background</span>
-        <h2 id="background-title">Education & leadership</h2>
-      </div>
-      <div class="v3-grid v3-grid-2 stagger-children">
-        ${education?.length ? `
-        <article class="v3-card v3-card-static reveal-up">
-          <span class="eyebrow">Education</span>
-          <ul class="background-list">
-            ${education.map((e) => item(e.degree, [e.school, e.location, e.grade].filter(Boolean).join(" · "), e.period)).join("")}
-          </ul>
-        </article>` : ""}
-        ${responsibilities?.length ? `
-        <article class="v3-card v3-card-static reveal-up">
-          <span class="eyebrow">Leadership & community</span>
-          <ul class="background-list">
-            ${responsibilities.map((r) => item(r.title, "", r.period, summaryLines(r.summary))).join("")}
-          </ul>
-        </article>` : ""}
-      </div>
-    </section>`;
-}
-
-/* ── Mini Projects: the ongoing stream of smaller builds ──
-   Separate from Selected Work. Managed via the CMS; the whole section stays
-   hidden until at least one mini project exists. */
-function renderMiniProjects(miniProjects) {
-  if (!miniProjects?.length) return "";
-  const sorted = [...miniProjects].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-  return `
-    <section class="v3-section v3-container section-glow section-glow-teal" aria-labelledby="mini-heading">
-      <div class="reveal-up" style="margin-bottom: var(--space-5);">
-        <span class="eyebrow">Always Building</span>
-        <h2 id="mini-heading">Mini Projects</h2>
-        <p class="lede" style="font-size: 1rem; margin-top: var(--space-1);">Smaller builds from the ongoing AI engineering journey — shipped, written up, and pushed to GitHub.</p>
-      </div>
-      <div class="v3-grid v3-grid-3 stagger-children">
-        ${sorted.map((mini) => {
-          const href = mini.href && mini.href !== "#" ? mini.href : "";
-          const isExternal = href.startsWith("http");
-          const dateStr = mini.date
-            ? new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(new Date(mini.date))
-            : "";
-          const inner = `
-            <div class="mini-project-head">
-              <h3 class="mini-project-title">${escapeHtml(mini.title)}</h3>
-              ${dateStr ? `<span class="mini-project-date">${escapeHtml(dateStr)}</span>` : ""}
-            </div>
-            <p class="mini-project-summary">${escapeHtml(mini.summary || "")}</p>
-            <div class="mini-project-foot">
-              <div class="v3-tags">${(mini.tags || []).map(t => `<span class="v3-tag">${escapeHtml(t)}</span>`).join("")}</div>
-              ${href ? `<span class="v3-project-link">${isExternal ? "View ↗" : "Read →"}</span>` : ""}
-            </div>`;
-          return href
-            ? `<a class="v3-card mini-project reveal-up" href="${escapeHtml(href)}" ${isExternal ? 'target="_blank" rel="noreferrer"' : ""}>${inner}</a>`
-            : `<article class="v3-card mini-project reveal-up">${inner}</article>`;
-        }).join("")}
-      </div>
-    </section>`;
-}
-
-/* ── GitHub (populated client-side; hidden until it has data) ── */
-const githubMark = `<svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>`;
-
-function renderGithub(profile) {
-  const githubSocial = (profile?.socials || []).find((link) => /github\.com/i.test(link.href || ""));
-  const profileUrl = githubSocial?.href || "https://github.com/sam0786-xyz";
-  return `
-    <section class="v3-section v3-container section-glow section-glow-teal" data-github-section hidden aria-labelledby="gh-heading">
-      <div class="reveal-up gh-section-head" style="margin-bottom: var(--space-5);">
-        <div>
-          <span class="eyebrow">Open Source · Shipping Regularly</span>
-          <h2 id="gh-heading" class="gh-heading">${githubMark} Latest from GitHub</h2>
+          </details>`).join("")}
         </div>
-        <a class="v3-btn v3-btn-glass gh-profile-link" href="${escapeHtml(profileUrl)}" target="_blank" rel="noreferrer">${githubMark} View all repos</a>
       </div>
-      <div class="v3-grid v3-grid-3 stagger-children" data-github-grid></div>
     </section>`;
 }
 
-/* ── Export ── */
+/** Small stable hash so the browser can tell whether the server-rendered
+    markup already matches the content it fetched (and skip a re-render). */
+export function markupHash(markup) {
+  let hash = 5381;
+  for (let i = 0; i < markup.length; i += 1) hash = ((hash << 5) + hash + markup.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
+}
+
 export function renderHomeMarkup(content) {
+  const profile = content.profile || {};
   return `
-    ${renderHero(content.profile, content.projects, content.certificates)}
-    ${renderRecruiterBrief(content.profile)}
+    ${renderHero(profile)}
+    ${renderProof(profile, content.projects, content.certificates)}
+    ${renderStatement(profile)}
+    ${renderWork(content.projects)}
     ${renderExperience(content.experience)}
-    ${renderSkillsSection(content.skills)}
-    ${renderProjects(content.projects)}
-    ${renderBackground(content.education, content.responsibilities)}
-    ${renderQuickAnswers(content.profile, content.skills)}
+    ${renderSkills(content.skills)}
+    ${renderBackground(content.education, content.responsibilities, content.certificates)}
     ${renderMiniProjects(content.miniProjects)}
-    ${renderGithub(content.profile)}
+    ${renderGithub(profile)}
+    ${renderAnswers(profile, content.skills)}
   `;
 }
