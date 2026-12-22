@@ -189,6 +189,7 @@ export function renderSiteFooter(profile = {}) {
         </div>
         <div class="footer-bottom">
           <span>© ${year} ${escapeHtml(profile.name || "Mohammad Sameer")}</span>
+          <span class="footer-credits">Motion by <a href="https://gsap.com" target="_blank" rel="noreferrer">GSAP</a>, <a href="https://lenis.darkroom.engineering" target="_blank" rel="noreferrer">Lenis</a> and <a href="https://threejs.org" target="_blank" rel="noreferrer">Three.js</a></span>
           <a href="#top" class="back-to-top">Back to top ↑</a>
         </div>
       </div>`;

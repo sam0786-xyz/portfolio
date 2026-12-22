@@ -1,9 +1,10 @@
-import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { defaultContent, mergeContent, renderBlogPostDocument, renderHomeDocument, renderPublicDocument } from "./src/ssr.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -753,6 +754,42 @@ async function resolveFile(urlPath) {
   return null;
 }
 
+/* ── Static responses: ETag revalidation, gzip, long cache for hashed chunks ── */
+const compressible = /^(text\/|application\/(javascript|json|xml|rss\+xml|manifest\+json)|image\/svg)/;
+const gzipCache = new Map();
+// esbuild names lazy chunks like scene-I2BGWVYF.js: their bytes never change.
+const immutableAsset = /^\/src\/vendor\/.+-[A-Z0-9]{8}\.js$/;
+
+function sendBody(request, response, status, headers, body) {
+  const buffer = Buffer.isBuffer(body) ? body : Buffer.from(body, "utf8");
+  const type = String(headers["content-type"] || "");
+  const out = { ...headers, vary: "accept-encoding" };
+  const etag = `"${createHash("sha1").update(buffer).digest("base64url").slice(0, 20)}"`;
+  if (status === 200 && out["cache-control"] !== "no-store") {
+    out.etag = etag;
+    if (request.headers["if-none-match"] === etag) {
+      response.writeHead(304, { etag, "cache-control": out["cache-control"], vary: out.vary });
+      response.end();
+      return;
+    }
+  }
+  const wantsGzip = /\bgzip\b/.test(String(request.headers["accept-encoding"] || ""));
+  if (wantsGzip && buffer.length > 1024 && compressible.test(type)) {
+    let zipped = gzipCache.get(etag);
+    if (!zipped) {
+      zipped = gzipSync(buffer, { level: 6 });
+      if (gzipCache.size > 200) gzipCache.clear();
+      gzipCache.set(etag, zipped);
+    }
+    out["content-encoding"] = "gzip";
+    response.writeHead(status, out);
+    response.end(request.method === "HEAD" ? undefined : zipped);
+    return;
+  }
+  response.writeHead(status, out);
+  response.end(request.method === "HEAD" ? undefined : buffer);
+}
+
 createServer(async (request, response) => {
   try {
     if (await handleApi(request, response)) return;
@@ -836,8 +873,7 @@ createServer(async (request, response) => {
   if (request.method === "GET" && (url === "/" || url === "/index.html")) {
     try {
       const html = await renderHomePage();
-      response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-      response.end(html);
+      sendBody(request, response, 200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }, html);
       return;
     } catch (error) {
       console.error("SSR failed, falling back to static index.html:", error.message);
@@ -858,8 +894,7 @@ createServer(async (request, response) => {
     try {
       const [page, templatePath] = publicPageRoutes.get(url);
       const html = await renderPublicPage(page, templatePath);
-      response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-      response.end(html);
+      sendBody(request, response, 200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }, html);
       return;
     } catch (error) {
       console.error(`SSR failed for ${url}:`, error.message);
@@ -942,11 +977,13 @@ createServer(async (request, response) => {
     }
   }
 
-  response.writeHead(200, {
+  // HTML stays uncached (it carries live content); other files revalidate
+  // by ETag, so a deploy is picked up on the next load without re-downloads.
+  const isHtml = extname(target) === ".html";
+  sendBody(request, response, 200, {
     "content-type": types[extname(target)] || "application/octet-stream",
-    "cache-control": "no-store"
-  });
-  response.end(body);
+    "cache-control": isHtml ? "no-store" : immutableAsset.test(url) ? "public, max-age=31536000, immutable" : "no-cache"
+  }, body);
 }).listen(port, host, () => {
   console.log(`Portfolio running at http://${host}:${port}`);
 });

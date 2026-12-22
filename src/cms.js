@@ -71,12 +71,8 @@ function renderCms() {
                 <textarea class="v3-input" data-profile-field="summary" rows="4">${escapeHtml(content.profile.summary)}</textarea>
               </label>
               <label class="v3-label">
-                Home headline <span class="v3-hint">Big line at the top of the home page. Wrap words in *stars* to set them in italics. Leave empty for the default.</span>
-                <input class="v3-input" data-profile-field="headline" value="${escapeHtml(content.profile.headline || "")}">
-              </label>
-              <label class="v3-label">
-                Home statement <span class="v3-hint">The paragraph that lights up word by word as visitors scroll. Leave empty for the default.</span>
-                <textarea class="v3-input" data-profile-field="statement" rows="3">${escapeHtml(content.profile.statement || "")}</textarea>
+                Home headline <span class="v3-hint">Big words at the top of the home page, one line per row; the second row is highlighted. Leave empty for the default ("Documents in. / Cited answers out.").</span>
+                <textarea class="v3-input" data-profile-field="headline" rows="2">${escapeHtml(content.profile.headline || "")}</textarea>
               </label>
             </div>
           </form>
@@ -178,7 +174,8 @@ function renderCms() {
           { key: "impact", label: "Impact", type: "text" },
           { key: "tags", label: "Tags (comma separated)", type: "tags" },
           { key: "href", label: "Link URL (live site)", type: "text" },
-          { key: "repo", label: "Code URL (GitHub)", type: "text" }
+          { key: "repo", label: "Code URL (GitHub)", type: "text" },
+          { key: "image", label: "Screenshot URL (16:10, e.g. /assets/work/name.jpg)", type: "text" }
         ])}
 
         <!-- Mini Projects (ongoing smaller builds; separate from Selected Work) -->
@@ -374,7 +371,7 @@ const cardSchemas = {
   projects: [
     { key: "title", type: "text" }, { key: "type", type: "text" }, { key: "status", type: "text" },
     { key: "summary", type: "textarea" }, { key: "impact", type: "text" }, { key: "tags", type: "tags" },
-    { key: "href", type: "text" }, { key: "repo", type: "text" }
+    { key: "href", type: "text" }, { key: "repo", type: "text" }, { key: "image", type: "text" }
   ],
   miniProjects: [
     { key: "title", type: "text" }, { key: "summary", type: "textarea" }, { key: "date", type: "text" },
