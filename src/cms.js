@@ -70,6 +70,14 @@ function renderCms() {
                 Summary
                 <textarea class="v3-input" data-profile-field="summary" rows="4">${escapeHtml(content.profile.summary)}</textarea>
               </label>
+              <label class="v3-label">
+                Home headline <span class="v3-hint">Big line at the top of the home page. Wrap words in *stars* to set them in italics. Leave empty for the default.</span>
+                <input class="v3-input" data-profile-field="headline" value="${escapeHtml(content.profile.headline || "")}">
+              </label>
+              <label class="v3-label">
+                Home statement <span class="v3-hint">The paragraph that lights up word by word as visitors scroll. Leave empty for the default.</span>
+                <textarea class="v3-input" data-profile-field="statement" rows="3">${escapeHtml(content.profile.statement || "")}</textarea>
+              </label>
             </div>
           </form>
 

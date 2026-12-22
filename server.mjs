@@ -537,9 +537,9 @@ function buildSitemap(posts) {
 async function renderHomePage() {
   const template = await readFile(join(root, "index.html"), "utf8");
   let content = defaultContent();
-  const stored = await readSiteContent();
+  // Independent reads: fetch both at once instead of one after the other.
+  const [stored, posts] = await Promise.all([readSiteContent(), readBlogPosts(false)]);
   if (stored) content = mergeContent(content, stored);
-  const posts = await readBlogPosts(false);
   content.blogPosts = posts.length ? posts : defaultContent().blogPosts;
   return renderHomeDocument(template, content);
 }

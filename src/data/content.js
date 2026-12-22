@@ -46,8 +46,8 @@ export const profile = {
       "value": "40/40"
     },
     {
-      "label": "Curiosity",
-      "value": "∞"
+      "label": "Answer accuracy in production",
+      "value": "93%"
     }
   ],
   "socials": [
