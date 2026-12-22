@@ -27,19 +27,36 @@ test("figures are bolded without breaking HTML entities", () => {
   assert.match(html, /team&#039;s/);
 });
 
-test("an empty CMS headline falls back to the default, and *stars* become italics", () => {
-  assert.match(renderHomeMarkup(content({ profile: { headline: "" } })), /cite/);
-  const html = renderHomeMarkup(content({ profile: { headline: "Ship *carefully*." } }));
-  assert.match(html, /<em><span class="wm"><span class="w" style="--i:1">carefully<\/span><\/span><\/em>/);
+test("an empty CMS headline falls back to the default, one line per row", () => {
+  assert.match(renderHomeMarkup(content({ profile: { headline: "" } })), /Cited answers out\./);
+  const html = renderHomeMarkup(content({ profile: { headline: "Ship carefully.\\nMeasure everything." } }));
+  const lines = html.match(/<span class="hero-line" data-hero-line>[^<]*<\/span>/g) || [];
+  assert.deepEqual(lines.map((line) => line.replace(/<[^>]+>/g, "")), ["Ship carefully.", "Measure everything."]);
 });
 
-test("every project keeps equal weight and links to live product and code", () => {
+test("every project is shown, with its screenshot and links to live product and code", () => {
   const data = content();
   const html = renderHomeMarkup(data);
-  assert.equal((html.match(/class="work-item"/g) || []).length, data.projects.length);
-  for (const project of data.projects.filter((p) => p.repo && p.repo !== "#")) {
-    assert.ok(html.includes(`href="${project.repo}"`), project.title);
+  assert.equal((html.match(/<article class="project/g) || []).length, data.projects.length);
+  for (const project of data.projects) {
+    if (project.image) assert.ok(html.includes(`src="${project.image}"`), project.title);
+    if (project.repo && project.repo !== "#") assert.ok(html.includes(`href="${project.repo}"`), project.title);
   }
+});
+
+test("a GitHub URL in the live-site slot is labelled as code", () => {
+  const data = content({ projects: [{ title: "Tool", href: "https://github.com/me/tool", repo: "", tags: [] }] });
+  const html = renderHomeMarkup(data);
+  assert.match(html, /href="https:\/\/github\.com\/me\/tool"[^>]*>Code/);
+  assert.ok(!html.includes("Live site"));
+});
+
+test("story figures render as final values, so no-JS and reduced motion read correctly", () => {
+  const html = renderHomeMarkup(content());
+  assert.match(html, /data-count-to="97\.4"[^>]*>97\.4%</);
+  assert.match(html, /data-count-to="1000"[^>]*data-grouped>1,000\+</);
+  assert.equal((html.match(/data-story-step=/g) || []).length, 4);
+  assert.match(html, /Figures are from internal and CPU benchmarks/);
 });
 
 test("the server marks its markup with a hash the browser can compare", () => {

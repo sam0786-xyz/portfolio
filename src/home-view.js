@@ -1,228 +1,189 @@
 /**
- * Home view (v4, "Field notes" redesign).
+ * Home view ("Cinematic 3D" design).
  *
- * Rendered on the server for the first paint and again in the browser after
- * the live CMS content loads, so everything here must be plain string work
- * (no window/document). Motion hooks are data attributes that
- * src/animations.js picks up; without JavaScript the page reads complete.
+ * Rendered on the server for the first paint and again in the browser when
+ * the live CMS content differs, so this file is plain string work (no
+ * window/document). Motion hooks are data attributes picked up by
+ * motion/home.js (bundled to src/vendor/motion/). Without JavaScript,
+ * or with reduced motion, the page reads top to bottom with nothing hidden.
  */
 import { escapeHtml } from "./render.js";
 
-const DEFAULT_HEADLINE = "I build LLM systems that *cite their sources* and keep private data *private.*";
-const DEFAULT_STATEMENT =
-  "Most AI demos break the first time a real user touches them. I work on the parts that keep them standing: retrieval that cites its sources, guardrails that keep personal data away from the model, and monitoring that shows when quality slips.";
+const DEFAULT_HEADLINE = "Documents in.\nCited answers out.";
+
+/* The pinned story. Every figure comes from the CV (internal and CPU
+   benchmarks at PrudentBit); the section caption says so on the page. */
+const STORY = [
+  {
+    title: "Read any document",
+    text: "Indra OCR and Docling turn scanned contracts, IDs and invoices into clean text, in English, Hindi and Arabic.",
+    metrics: [
+      { value: "88.5%", from: "59.2", to: "88.5", decimals: 1, suffix: "%", label: "OCR word recall", note: "up from 59.2%" },
+      { value: "~1 s", label: "per page", note: "down from 16–30 s" }
+    ]
+  },
+  {
+    title: "Mask personal data first",
+    text: "GLiNER, Flair and custom rules find names, numbers and addresses. An encrypted vault keeps them out of every LLM request.",
+    metrics: [
+      { value: "85%", to: "85", suffix: "%", label: "faster PII detection at p95", note: "2.54 s → 385 ms" },
+      { value: "40/40", label: "security checks passed", note: "address detection 69% → 100%" }
+    ]
+  },
+  {
+    title: "Find the right passages",
+    text: "Hybrid BGE-M3 search on pgvector, structure-aware chunking and reranking send the model only what it needs.",
+    metrics: [
+      { value: "97.4%", from: "0", to: "97.4", decimals: 1, suffix: "%", label: "query-routing accuracy" },
+      { value: "65%", to: "65", suffix: "%", label: "less text sent to the LLM" }
+    ]
+  },
+  {
+    title: "Answer, with sources",
+    text: "A LangGraph agent drafts the answer and checks it against its sources before the user sees it.",
+    metrics: [
+      { value: "93%", to: "93", suffix: "%", label: "of ~200 benchmark questions correct" },
+      { value: "2.0 s", label: "median time to first word", note: "down from 3.6 s" },
+      { value: "1,000+", to: "1000", suffix: "+", grouped: true, label: "automated tests per release" }
+    ]
+  }
+];
 
 /* ── Text helpers ── */
-
-/** Escape, then turn *phrase* into <em>phrase</em>. */
-function emphasis(text) {
-  return escapeHtml(text).replace(/\*(.+?)\*/g, "<em>$1</em>");
-}
-
-/** Wrap each word in masked spans for the staggered hero entrance. */
-function maskedWords(text) {
-  let index = 0;
-  return emphasis(text)
-    .split(/(<em>|<\/em>|\s+)/)
-    .filter((part) => part !== "")
-    .map((part) => {
-      if (part === "<em>" || part === "</em>" || /^\s+$/.test(part)) return part;
-      return `<span class="wm"><span class="w" style="--i:${index++}">${part}</span></span>`;
-    })
-    .join("");
-}
-
-/** Wrap each word for the scroll-scrubbed statement. */
-function scrubWords(text) {
-  return escapeHtml(text)
-    .split(/(\s+)/)
-    .map((part) => (/^\s+$/.test(part) || !part ? part : `<span class="w">${part}</span>`))
-    .join("");
+function lines(text) {
+  return String(text || "").split(/\\n|\n/).map((line) => line.trim()).filter(Boolean);
 }
 
 /** Highlights sometimes arrive as one string with literal "\n" separators. */
 function highlightLines(list) {
-  return (Array.isArray(list) ? list : [list])
-    .flatMap((item) => String(item || "").split(/\\n|\n/))
-    .map((line) => line.replace(/^\s*[-•]\s*/, "").trim())
-    .filter(Boolean);
+  return (Array.isArray(list) ? list : [list]).flatMap((item) => lines(item)).map((line) => line.replace(/^[-•]\s*/, ""));
 }
 
-/** Bold the numbers that carry the proof (93%, 40/40, 5,000+, 4-person). */
+/** Bold the numbers that carry the proof (93%, 40/40, 5,000+, 2.54 s). */
 function boldFigures(escaped) {
   // The lookbehind keeps entity digits (&#039;) and digits inside words intact.
   return escaped.replace(/(?<![&#\w])(\d+(?:[.,]\d+)*(?:%|\/\d+|\+)?)/g, "<strong>$1</strong>");
 }
 
-function summaryLines(text) {
-  return String(text || "")
-    .split(/\\n|\n+/)
-    .map((line) => line.replace(/^\s*[-•]\s*/, "").trim())
-    .filter(Boolean);
-}
-
 const external = (href) => (/^https?:/.test(href) ? ' target="_blank" rel="noreferrer"' : "");
 const cleanHref = (href) => (href && href !== "#" ? href : "");
+const host = (href) => {
+  try { return new URL(href).host.replace(/^www\./, ""); } catch { return ""; }
+};
 
-function sectionHead(id, title, note = "") {
+function sectionHead(id, kicker, title, note = "") {
   return `
         <header class="section-head">
-          <h2 id="${id}" data-reveal>${escapeHtml(title)}</h2>
-          ${note ? `<p class="section-note" data-reveal style="--i:1">${escapeHtml(note)}</p>` : ""}
+          <p class="kicker" data-reveal>${escapeHtml(kicker)}</p>
+          <h2 id="${id}" data-split>${escapeHtml(title)}</h2>
+          ${note ? `<p class="section-note" data-reveal>${escapeHtml(note)}</p>` : ""}
         </header>`;
 }
 
 /* ── Hero ── */
 function renderHero(profile) {
-  const phoneHref = profile.phone ? profile.phone.replace(/[^+\d]/g, "") : "";
-  const facts = [
-    ["Now", [profile.role, profile.company && `at ${profile.company}`].filter(Boolean).join(" ")],
-    ["Focus", "Agents, cited RAG, PII protection, LLM observability"],
-    ["Open to", "AI/ML, GenAI and backend roles"],
-    ["Education", profile.education]
-  ].filter(([, value]) => value);
-
+  const headline = lines(profile.headline || DEFAULT_HEADLINE);
   return `
     <section class="hero" aria-labelledby="hero-title">
-      <div class="v3-container hero-grid">
-        <div class="hero-copy">
-          <p class="kicker hero-in" style="--d:0">
-            ${profile.availability ? `<span class="status-dot" aria-hidden="true"></span><span>${escapeHtml(profile.availability)}</span><span class="kicker-sep" aria-hidden="true">/</span>` : ""}
-            <span>${escapeHtml(profile.location || "India")}</span>
-          </p>
-          <h1 id="hero-title" class="hero-title">
-            <span class="hero-name hero-in" style="--d:1">${escapeHtml(profile.name || "Mohammad Sameer")}<span class="sr-only">: </span></span>
-            <span class="hero-line">${maskedWords(profile.headline || DEFAULT_HEADLINE)}</span>
-          </h1>
-          <p class="hero-lede hero-in" style="--d:6">${escapeHtml(profile.summary || "")}</p>
-          <div class="hero-ctas hero-in" style="--d:7">
-            ${profile.email ? `<a class="v3-btn v3-btn-primary" href="mailto:${escapeHtml(profile.email)}" data-magnetic>Email me</a>` : ""}
-            <a class="v3-btn v3-btn-glass" href="${escapeHtml(profile.resumeUrl || "/assets/mohammad-sameer-resume.pdf")}" download data-magnetic>Download résumé</a>
-            ${profile.phone ? `<a class="text-link" href="tel:${escapeHtml(phoneHref)}">or call ${escapeHtml(profile.phone)}</a>` : ""}
-          </div>
+      <div class="v3-container hero-inner">
+        <p class="hero-chip" data-hero>
+          ${profile.availability ? `<span class="status-dot" aria-hidden="true"></span><span>${escapeHtml(profile.availability)}</span><span class="chip-sep" aria-hidden="true"></span>` : ""}
+          <span>${escapeHtml(profile.location || "India")}</span>
+        </p>
+        <h1 id="hero-title" class="hero-title">
+          ${headline.map((line) => `<span class="hero-line" data-hero-line>${escapeHtml(line)}</span>`).join(" ")}
+        </h1>
+        <p class="hero-who" data-hero><strong>${escapeHtml(profile.name || "Mohammad Sameer")}</strong> · ${escapeHtml([profile.role, profile.company && `at ${profile.company}`].filter(Boolean).join(" "))}</p>
+        <p class="hero-lede" data-hero>${escapeHtml(profile.summary || "")}</p>
+        <div class="hero-ctas" data-hero>
+          ${profile.email ? `<a class="v3-btn v3-btn-primary" href="mailto:${escapeHtml(profile.email)}" data-magnetic>Email me</a>` : ""}
+          <a class="v3-btn v3-btn-glass" href="${escapeHtml(profile.resumeUrl || "/assets/mohammad-sameer-resume.pdf")}" download data-magnetic>Download CV</a>
         </div>
-        ${renderTrace()}
       </div>
-      <div class="v3-container">
-        <dl class="hero-facts hero-in" style="--d:8">
-          ${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}
-        </dl>
-      </div>
+      <a class="scroll-cue" href="#how" data-hero>
+        <span class="scroll-cue-line" aria-hidden="true"></span>
+        <span>Scroll to see how it works</span>
+      </a>
     </section>`;
 }
 
-/* The one moment on the page that should feel special: a step-by-step
-   picture of how the document assistant he built answers a question. It is
-   labelled as an illustration, and every figure in it comes from the résumé. */
-function renderTrace() {
-  const steps = [
-    ["Redact", "Names, phone numbers and IDs are masked before the model sees them."],
-    ["Plan", "A LangGraph agent breaks the question into steps."],
-    ["Use tools", "Search, maths, charts and Excel, only when a step needs them."],
-    ["Verify", "Every sentence is checked against the source it came from."],
-    ["Answer", "Returned with a citation for each claim."]
-  ];
+/* ── Pinned story: how the document assistant works ── */
+function metricMarkup(metric) {
+  const attrs = metric.to
+    ? ` data-count-to="${metric.to}" data-count-from="${metric.from || 0}" data-decimals="${metric.decimals || 0}" data-suffix="${escapeHtml(metric.suffix || "")}"${metric.grouped ? " data-grouped" : ""}`
+    : "";
   return `
-        <figure class="trace hero-in" style="--d:4" data-trace>
-          <div class="trace-head">
-            <span class="trace-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span>immunefiles-pii · answer trace</span>
-          </div>
-          <div class="trace-query">
-            <span class="trace-label">Question</span>
-            <p>Summarise the lease signed by <span class="pii" data-mask="[NAME]">Jane Doe</span>, phone <span class="pii" data-mask="[PHONE]">98100 00000</span>.</p>
-          </div>
-          <ol class="trace-steps">
-            ${steps.map(([title, text], i) => `
-            <li class="trace-step" data-step>
-              <span class="trace-n">0${i + 1}</span>
-              <span class="trace-text"><strong>${title}</strong><span>${text}</span></span>
-              <span class="trace-state" aria-hidden="true"></span>
+                <div class="metric">
+                  <dt class="metric-value"${attrs}>${escapeHtml(metric.value)}</dt>
+                  <dd><span class="metric-label">${escapeHtml(metric.label)}</span>${metric.note ? `<span class="metric-note">${escapeHtml(metric.note)}</span>` : ""}</dd>
+                </div>`;
+}
+
+function renderStory() {
+  return `
+    <section class="story" id="how" aria-labelledby="story-title">
+      <div class="story-pin">
+        <div class="v3-container story-inner">
+          <header class="story-head">
+            <p class="kicker">How the ImmuneFiles-PII assistant works</p>
+            <h2 id="story-title" class="sr-only">How the document assistant I build at PrudentBit works</h2>
+            <ol class="story-ticks" aria-hidden="true">${STORY.map((_, i) => `<li data-tick="${i}"><span></span></li>`).join("")}</ol>
+          </header>
+          <ol class="story-steps">
+            ${STORY.map((step, i) => `
+            <li class="story-step" data-story-step="${i}">
+              <p class="story-num">0${i + 1} <span>/ 0${STORY.length}</span></p>
+              <h3 class="story-title">${escapeHtml(step.title)}</h3>
+              <p class="story-text">${escapeHtml(step.text)}</p>
+              <dl class="metrics">${step.metrics.map(metricMarkup).join("")}
+              </dl>
             </li>`).join("")}
           </ol>
-          <div class="trace-result" data-step>
-            <span><b>93%</b> answer accuracy</span>
-            <span><b>100%</b> of answers cited</span>
-            <span><b>40/40</b> red-team attacks blocked</span>
-          </div>
-          <figcaption>An illustration of the ImmuneFiles-PII document assistant I build at PrudentBit.</figcaption>
-        </figure>`;
-}
-
-/* ── Proof strip ── */
-function resolveMetricValue(value, { projectCount, certCount }) {
-  if (value === "auto:projects") return `${projectCount}`;
-  if (value === "auto:certs") return `${certCount}`;
-  return value;
-}
-
-function renderProof(profile, projects, certificates) {
-  const counts = { projectCount: projects?.length || 0, certCount: certificates?.length || 0 };
-  const metrics = Array.isArray(profile.metrics) && profile.metrics.length
-    ? profile.metrics
-    : [
-        { value: "auto:projects", label: "Shipped projects" },
-        { value: "800+", label: "Students impacted" },
-        { value: "40/40", label: "Red-team attacks blocked" }
-      ];
-  return `
-    <section class="proof" aria-label="Highlights">
-      <div class="v3-container">
-        <ul class="proof-list">
-          ${metrics.map((metric, i) => `
-          <li data-reveal style="--i:${i}">
-            <span class="proof-value" data-count>${escapeHtml(resolveMetricValue(metric.value, counts))}</span>
-            <span class="proof-label">${escapeHtml(metric.label)}</span>
-          </li>`).join("")}
-        </ul>
+          <p class="story-caption">The document assistant I build at PrudentBit. Figures are from internal and CPU benchmarks.</p>
+        </div>
       </div>
     </section>`;
 }
 
-/* ── Statement: words light up as you scroll ── */
-function renderStatement(profile) {
-  return `
-    <section class="statement" aria-label="What I work on">
-      <div class="v3-container">
-        <p class="statement-text" data-scrub>${scrubWords(profile.statement || DEFAULT_STATEMENT)}</p>
-      </div>
-    </section>`;
-}
-
-/* ── Selected work (every project equal weight, in CMS order) ── */
+/* ── Selected work ── */
 function renderWork(projects) {
   if (!projects?.length) return "";
   return `
-    <section class="section" id="work" aria-labelledby="work-title">
-      <div class="v3-container section-grid">
-        ${sectionHead("work-title", "Selected work", "Products I designed, built and shipped. Each one links to the live product or its code.")}
-        <ol class="work-list">
+    <section class="section work" id="work" aria-labelledby="work-title">
+      <div class="v3-container">
+        ${sectionHead("work-title", "Selected work", "Things I designed, built and shipped.")}
+        <div class="work-list">
           ${projects.map((project, i) => {
-            const href = cleanHref(project.href);
-            const repo = cleanHref(project.repo);
-            const primary = href || repo;
+            // A GitHub link in the main URL slot is a code link, not a live site.
+            const linkIsRepo = /^https?:\/\/(www\.)?github\.com\//i.test(project.href || "") && !cleanHref(project.repo);
+            const href = linkIsRepo ? "" : cleanHref(project.href);
+            const repo = linkIsRepo ? cleanHref(project.href) : cleanHref(project.repo);
             const [name, ...rest] = String(project.title || "").split(":");
             const subtitle = rest.join(":").trim();
             const meta = [project.type, project.status].filter(Boolean).join(" · ");
+            const shotUrl = host(href) || host(repo);
+            const shot = project.image
+              ? `<img src="${escapeHtml(project.image)}" alt="Screenshot of ${escapeHtml(name.trim())}" loading="lazy" decoding="async" width="1440" height="900" data-parallax-img>`
+              : `<div class="shot-cover" aria-hidden="true"><span>${escapeHtml(name.trim())}</span><small>${repo ? "Code on GitHub" : "Private build"}</small></div>`;
             return `
-          <li class="work-item" data-reveal>
-            <span class="work-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
-            <div class="work-body">
-              ${meta ? `<p class="work-meta">${escapeHtml(meta)}</p>` : ""}
-              <h3 class="work-title">
-                ${primary ? `<a href="${escapeHtml(primary)}"${external(primary)}>${escapeHtml(name.trim())}</a>` : escapeHtml(name.trim())}
-                ${subtitle ? `<span class="work-sub">${escapeHtml(subtitle)}</span>` : ""}
-              </h3>
-              <p class="work-summary">${escapeHtml(project.summary || "")}</p>
-              ${project.tags?.length ? `<p class="work-stack">${project.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</p>` : ""}
+          <article class="project${i % 2 ? " is-flipped" : ""}">
+            <figure class="project-shot" data-shot>
+              <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>${escapeHtml(shotUrl || "github.com")}</span></div>
+              <div class="shot-frame">${shot}</div>
+            </figure>
+            <div class="project-copy">
+              <p class="project-meta" data-reveal><span>${String(i + 1).padStart(2, "0")}</span>${meta ? ` ${escapeHtml(meta)}` : ""}</p>
+              <h3 class="project-title" data-reveal>${escapeHtml(name.trim())}${subtitle ? `<span>${escapeHtml(subtitle)}</span>` : ""}</h3>
+              <p class="project-summary" data-reveal>${escapeHtml(project.summary || "")}</p>
+              ${project.tags?.length ? `<p class="stack" data-reveal>${project.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</p>` : ""}
+              <p class="project-links" data-reveal>
+                ${href ? `<a class="arrow-link" href="${escapeHtml(href)}"${external(href)}>${/^https?:/.test(href) ? "Live site" : "Read"} <span aria-hidden="true">↗</span></a>` : ""}
+                ${repo ? `<a class="arrow-link" href="${escapeHtml(repo)}" target="_blank" rel="noreferrer">Code <span aria-hidden="true">↗</span></a>` : ""}
+              </p>
             </div>
-            <div class="work-links">
-              ${href ? `<a class="arrow-link" href="${escapeHtml(href)}"${external(href)}>${/^https?:/.test(href) ? "Live" : "Read"} <span aria-hidden="true">↗</span></a>` : ""}
-              ${repo ? `<a class="arrow-link" href="${escapeHtml(repo)}" target="_blank" rel="noreferrer">Code <span aria-hidden="true">↗</span></a>` : ""}
-            </div>
-          </li>`;
+          </article>`;
           }).join("")}
-        </ol>
+        </div>
       </div>
     </section>`;
 }
@@ -232,41 +193,42 @@ function renderExperience(experience) {
   if (!experience?.length) return "";
   return `
     <section class="section" id="experience" aria-labelledby="experience-title">
-      <div class="v3-container section-grid">
-        ${sectionHead("experience-title", "Experience")}
-        <div class="exp-wrap" data-progress>
-        <span class="exp-rail" aria-hidden="true"><span></span></span>
+      <div class="v3-container">
+        ${sectionHead("experience-title", "Experience", "Where I've done it.")}
         <ol class="exp-list">
           ${experience.map((job) => `
           <li class="exp-item">
             <div class="exp-meta" data-reveal>
               <p class="exp-period">${escapeHtml(job.period || "")}</p>
               <h3>${escapeHtml(job.role || "")}</h3>
-              <p class="exp-company">${escapeHtml(job.company || "")}</p>
+              <p class="exp-company">${escapeHtml(job.company || "")}${job.location ? ` · ${escapeHtml(job.location)}` : ""}</p>
             </div>
             <div class="exp-detail">
               <ul class="exp-points">
-                ${highlightLines(job.highlights).map((line, i) => `<li data-reveal style="--i:${i}">${boldFigures(escapeHtml(line))}</li>`).join("")}
+                ${highlightLines(job.highlights).map((line) => `<li data-reveal>${boldFigures(escapeHtml(line))}</li>`).join("")}
               </ul>
-              ${job.tags?.length ? `<p class="work-stack" data-reveal>${job.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</p>` : ""}
+              ${job.tags?.length ? `<p class="stack" data-reveal>${job.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</p>` : ""}
             </div>
           </li>`).join("")}
         </ol>
-        </div>
       </div>
     </section>`;
 }
 
-/* ── Capabilities ── */
+/* ── Skills, as a moving band plus the full grouped list ── */
 function renderSkills(skills) {
   if (!skills?.length) return "";
+  const band = skills.flatMap((group) => group.items || []).slice(0, 24);
   return `
     <section class="section" id="skills" aria-labelledby="skills-title">
-      <div class="v3-container section-grid">
-        ${sectionHead("skills-title", "Capabilities")}
+      <div class="skills-band" aria-hidden="true">
+        <div class="skills-track" data-marquee>${[...band, ...band].map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>
+      </div>
+      <div class="v3-container">
+        ${sectionHead("skills-title", "Toolkit", "What I build with.")}
         <div class="skills-grid">
-          ${skills.map((group, i) => `
-          <div class="skill-col" data-reveal style="--i:${i}">
+          ${skills.map((group) => `
+          <div class="skill-col" data-reveal>
             <h3>${escapeHtml(group.group || group.category || "Skills")}</h3>
             <ul>${(group.items || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
           </div>`).join("")}
@@ -275,41 +237,40 @@ function renderSkills(skills) {
     </section>`;
 }
 
-/* ── Background: education, leadership, certifications ── */
+/* ── Education, certifications, leadership ── */
 function renderBackground(education, responsibilities, certificates) {
   if (!education?.length && !responsibilities?.length && !certificates?.length) return "";
   const year = (value) => {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? String(value || "") : String(date.getFullYear());
   };
-  const entry = (title, meta, period, lines = []) => `
-            <li class="bg-item" data-reveal>
-              <div class="bg-head"><h4>${escapeHtml(title)}</h4>${period ? `<span>${escapeHtml(period)}</span>` : ""}</div>
-              ${meta ? `<p class="bg-meta">${escapeHtml(meta)}</p>` : ""}
-              ${lines.length ? `<ul class="bg-lines">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
-            </li>`;
+  const entry = (title, meta, period, extra = []) => `
+              <li class="bg-item" data-reveal>
+                <h4>${escapeHtml(title)}</h4>
+                ${period ? `<p class="bg-period">${escapeHtml(period)}</p>` : ""}
+                ${meta ? `<p class="bg-meta">${escapeHtml(meta)}</p>` : ""}
+                ${extra.map((line) => `<p class="bg-meta">${escapeHtml(line)}</p>`).join("")}
+              </li>`;
   return `
     <section class="section" id="background" aria-labelledby="background-title">
-      <div class="v3-container section-grid">
-        ${sectionHead("background-title", "Background")}
+      <div class="v3-container">
+        ${sectionHead("background-title", "Background", "Education, community and credentials.")}
         <div class="bg-grid">
-          <div class="bg-stack">
           ${education?.length ? `
           <div class="bg-col">
-            <h3 class="bg-label">Education</h3>
+            <h3 class="col-label">Education</h3>
             <ul>${education.map((e) => entry(e.degree, [e.school, e.location, e.grade].filter(Boolean).join(" · "), e.period)).join("")}</ul>
+          </div>` : ""}
+          ${responsibilities?.length ? `
+          <div class="bg-col">
+            <h3 class="col-label">Leadership & community</h3>
+            <ul>${responsibilities.map((r) => entry(r.title, "", r.period, lines(r.summary).map((l) => l.replace(/^[-•]\s*/, "")))).join("")}</ul>
           </div>` : ""}
           ${certificates?.length ? `
           <div class="bg-col">
-            <h3 class="bg-label">Certifications</h3>
+            <h3 class="col-label">Certifications</h3>
             <ul>${certificates.map((c) => entry(c.title, c.issuer, year(c.issuedAt))).join("")}</ul>
             <a class="arrow-link" href="/certificates/">All certificates <span aria-hidden="true">→</span></a>
-          </div>` : ""}
-          </div>
-          ${responsibilities?.length ? `
-          <div class="bg-col">
-            <h3 class="bg-label">Leadership & community</h3>
-            <ul>${responsibilities.map((r) => entry(r.title, "", r.period, summaryLines(r.summary))).join("")}</ul>
           </div>` : ""}
         </div>
       </div>
@@ -326,8 +287,8 @@ function renderMiniProjects(miniProjects) {
   };
   return `
     <section class="section" id="building" aria-labelledby="mini-title">
-      <div class="v3-container section-grid">
-        ${sectionHead("mini-title", "Always building", "Smaller builds from the ongoing AI engineering journey.")}
+      <div class="v3-container">
+        ${sectionHead("mini-title", "Always building", "Smaller builds from the AI engineering journey.")}
         <ul class="row-list">
           ${sorted.map((mini) => {
             const href = cleanHref(mini.href);
@@ -348,11 +309,11 @@ function renderGithub(profile) {
   const profileUrl = githubSocial?.href || "https://github.com/sam0786-xyz";
   return `
     <section class="section" id="github" data-github-section hidden aria-labelledby="github-title">
-      <div class="v3-container section-grid">
+      <div class="v3-container">
         <header class="section-head">
-          <h2 id="github-title" data-reveal>Recently on GitHub</h2>
-          <p class="section-note" data-reveal style="--i:1">Pulled live from GitHub, latest push first.</p>
-          <a class="arrow-link" href="${escapeHtml(profileUrl)}" target="_blank" rel="noreferrer">All repositories <span aria-hidden="true">↗</span></a>
+          <p class="kicker" data-reveal>Open source</p>
+          <h2 id="github-title" data-split>Recently on GitHub.</h2>
+          <p class="section-note" data-reveal>Pulled live, latest push first. <a class="arrow-link" href="${escapeHtml(profileUrl)}" target="_blank" rel="noreferrer">All repositories <span aria-hidden="true">↗</span></a></p>
         </header>
         <ul class="row-list" data-github-grid></ul>
       </div>
@@ -390,8 +351,8 @@ export function portfolioAnswers(profile, skills) {
 function renderAnswers(profile, skills) {
   return `
     <section class="section" id="answers" aria-labelledby="answers-title">
-      <div class="v3-container section-grid">
-        ${sectionHead("answers-title", "Quick answers")}
+      <div class="v3-container answers">
+        ${sectionHead("answers-title", "Quick answers", "For recruiters in a hurry.")}
         <div class="faq">
           ${portfolioAnswers(profile, skills).map((item, i) => `
           <details class="faq-item" data-reveal${i === 0 ? " open" : ""}>
@@ -414,15 +375,17 @@ export function markupHash(markup) {
 export function renderHomeMarkup(content) {
   const profile = content.profile || {};
   return `
+    <canvas class="field" data-field aria-hidden="true"></canvas>
     ${renderHero(profile)}
-    ${renderProof(profile, content.projects, content.certificates)}
-    ${renderStatement(profile)}
-    ${renderWork(content.projects)}
-    ${renderExperience(content.experience)}
-    ${renderSkills(content.skills)}
-    ${renderBackground(content.education, content.responsibilities, content.certificates)}
-    ${renderMiniProjects(content.miniProjects)}
-    ${renderGithub(profile)}
-    ${renderAnswers(profile, content.skills)}
+    ${renderStory()}
+    <div class="after-field">
+      ${renderWork(content.projects)}
+      ${renderExperience(content.experience)}
+      ${renderSkills(content.skills)}
+      ${renderBackground(content.education, content.responsibilities, content.certificates)}
+      ${renderMiniProjects(content.miniProjects)}
+      ${renderGithub(profile)}
+      ${renderAnswers(profile, content.skills)}
+    </div>
   `;
 }

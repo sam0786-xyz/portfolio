@@ -17,17 +17,19 @@ Mohammad Sameer is an AI Engineer shipping production LLM systems (tool-using ag
 
 Current role: AI Engineer at PrudentBit (since Oct 2026), on ImmuneFiles-PII, a privacy-first document intelligence platform.
 Previous role: Generative AI Developer Intern at KlipKanvas, formerly AIZoned (Oct 2025 – Jul 2026).
-Education: B.Tech in Computer Science and Engineering (AI and ML) at Sharda University, Greater Noida; CGPA 8.05/10; graduating May 2027.
+Education: B.Tech in Computer Science and Engineering (AI and ML) at Sharda University, Greater Noida; CGPA 8.05/10; expected May 2027.
 Location: Delhi NCR, India.
 Open to: AI/ML, Generative AI, and backend engineering opportunities.
 Availability: Available immediately.
 
 ## Experience highlights
 
-- PrudentBit: LangGraph document assistant that plans answers, uses tools (search, math, charts, Excel) and checks every sentence against sources — 93% accuracy, 100% of answers cited.
-- PrudentBit: privacy layer that masks personal data before it reaches the LLM — passed 40/40 red-team attacks with zero data leaks.
-- PrudentBit: production on AWS with Docker, GitHub Actions CI/CD, PostgreSQL (pgvector), Redis and monitoring; led a 4-person rollout of paid plans with usage-based billing and spend caps.
+- PrudentBit: RAG document assistant with LangGraph, FastAPI and hybrid BGE-M3 search on PostgreSQL/pgvector — 97.4% query-routing accuracy, 93% of ~200 benchmark questions answered correctly, 65% less LLM input, median time to first word 3.6 s → 2.0 s, 1,000+ automated tests per release.
+- PrudentBit: PII protection — p95 detection latency cut 85% (2.54 s → 385 ms) with ONNX Runtime-optimised GLiNER and Flair; address detection 69% → 100%; an encrypted PII vault keeps personal values out of LLM requests; passed 40/40 security checks.
+- PrudentBit: Indra OCR with Docling for English, Hindi and Arabic — word recall 59.2% → 88.5%, ~1 s per page (from 16–30 s).
 - KlipKanvas: Gemini and Qdrant semantic retrieval and AI answer-sheet grading for a CA exam-prep platform; a real-time voice AI agent (ElevenLabs, Twilio) and FastAPI services on AWS and DynamoDB.
+
+Figures are from internal and CPU benchmarks at PrudentBit.
 
 ## Areas of expertise
 
