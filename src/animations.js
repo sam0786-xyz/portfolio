@@ -14,6 +14,7 @@
  *   [data-progress]   sets --progress (0..1) while the element scrolls past
  *   [data-trace]      plays the hero answer trace while it is on screen
  *   [data-magnetic]   buttons lean towards a fine pointer
+ *   [data-spotlight]  sets --mx/--my so a card's glow follows the pointer
  */
 
 const html = document.documentElement;
@@ -217,6 +218,19 @@ export function setupMagneticButtons(root = document) {
   });
 }
 
+/* ── Spotlight: a soft light follows a fine pointer across cards ── */
+function setupSpotlight(root = document) {
+  if (!finePointer.matches || !motionAllowed()) return;
+  root.querySelectorAll("[data-spotlight]:not([data-spot-bound])").forEach((card) => {
+    card.dataset.spotBound = "";
+    card.addEventListener("pointermove", (event) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    });
+  });
+}
+
 /* Legacy pages still call these names. */
 export function setupScrollAnimations(root = document) {
   observeReveals(root);
@@ -236,6 +250,7 @@ export function bootInteractions(root = document) {
   bindScroll(root);
   root.querySelectorAll("[data-trace]").forEach(setupTrace);
   setupMagneticButtons(root);
+  setupSpotlight(root);
   // Let the hero entrance play once fonts are ready (or soon after, if not).
   const ready = () => html.classList.add("is-ready");
   if (document.fonts?.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 600))]).then(ready);

@@ -1,12 +1,13 @@
 /**
  * Theme control.
  *
- * The portfolio ships a single, deliberate "Glass & Void" dark theme. There is
- * no light stylesheet, so we pin the document to dark rather than leaving a
- * half-wired toggle that would render an unstyled page. If a real light theme
- * is added later, reintroduce the toggle here and the matching CSS variables.
+ * Public pages (home, writing, certificates) use the light "Spec sheet"
+ * theme; the apps (Focus OS, CMS, Studio) stay dark. Each page declares its
+ * theme on <html data-theme>, and this keeps that choice instead of forcing
+ * one, falling back to dark for any page that does not say.
  */
 
 export function bootTheme() {
-  document.documentElement.dataset.theme = "dark";
+  const root = document.documentElement;
+  if (root.dataset.theme !== "light") root.dataset.theme = "dark";
 }

@@ -8,29 +8,9 @@ import { mountGithubRepos } from "./github-repos.js";
 
 const root = document.querySelector("#home-root");
 
-// The motion bundle (GSAP, Lenis, and the 3D field as a lazy chunk) is
-// fetched in parallel with the content. If it fails, the page stays a
-// complete, readable document.
-const motionModule = root
-  ? import("./vendor/motion/home.js").catch((error) => {
-      console.warn("Motion unavailable:", error.message);
-      return null;
-    })
-  : Promise.resolve(null);
-let motion = null;
-
-async function startMotion() {
-  const mod = await motionModule;
-  if (mod && root) motion = mod.bootHomeMotion(root);
-}
-
 // The server already rendered the page with live content: start the motion
 // right away instead of waiting for a second content fetch.
-const ssrReady = Boolean(root?.dataset.ssrHash);
-if (ssrReady) {
-  bootInteractions(document);
-  startMotion();
-}
+if (root?.dataset.ssrHash) bootInteractions(document);
 
 bootLoader();
 await initSiteContent();
@@ -40,16 +20,13 @@ if (root) {
   const markup = renderHomeMarkup(getSiteContent());
   // Only swap the DOM when the content differs from what the server sent
   // (a CMS edit since page load, or a local preview), so nothing re-animates.
-  const changed = markupHash(markup) !== root.dataset.ssrHash;
-  mountShell("home");
-  if (changed) {
-    await motionModule;
-    motion?.destroy();
-    motion = null;
+  if (markupHash(markup) !== root.dataset.ssrHash) {
+    mountShell("home");
     root.innerHTML = markup;
     root.dataset.ssrHash = markupHash(markup);
+  } else {
+    mountShell("home");
   }
-  if (changed || !ssrReady) startMotion();
 }
 bootInteractions(document);
 dismissLoader();
