@@ -1695,6 +1695,13 @@ html.motion .card[data-reveal].is-in:hover { transform: translateY(-3px); }
 .card.is-feature .card-shot { align-self: stretch; aspect-ratio: 16 / 10; border-bottom: 0; border-right: 1px solid var(--line); }
 .card.is-feature .card-body { padding: clamp(24px, 3vw, 40px); justify-content: center; }
 .card.is-feature .card-title { font-size: clamp(1.8rem, 2.8vw, 2.4rem); }
+/* A card left alone on the last row (odd count after the feature) spans the
+   row, wide like the feature but mirrored, so the grid never ends in a gap. */
+@media (min-width: 901px) {
+  .work-grid > .card:not(.is-feature):last-child:nth-child(even) { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; }
+  .work-grid > .card:not(.is-feature):last-child:nth-child(even) .card-shot { order: 2; align-self: stretch; aspect-ratio: 16 / 10; border-bottom: 0; border-left: 1px solid var(--line); }
+  .work-grid > .card:not(.is-feature):last-child:nth-child(even) .card-body { padding: clamp(24px, 3vw, 40px); justify-content: center; }
+}
 
 /* Experience */
 .exp-list { display: flex; flex-direction: column; }

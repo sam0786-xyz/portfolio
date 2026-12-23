@@ -222,6 +222,26 @@ export const projects = [
     "image": "/assets/work/agentcfo.jpg"
   },
   {
+    "href": "https://sashagc.com",
+    "repo": "https://github.com/sam0786-xyz/Sasha_website",
+    "tags": [
+      "Next.js",
+      "TypeScript",
+      "PostgreSQL",
+      "Prisma",
+      "NVIDIA Nemotron",
+      "Zod",
+      "Tailwind CSS",
+      "Vercel"
+    ],
+    "type": "Client website · Operations desk",
+    "title": "SASHA General Contracting",
+    "impact": "Voice updates become draft notices only; offers, visas, contracts and payments are always sent to human review.",
+    "status": "Nov – Dec 2026",
+    "summary": "Built and shipped the live site for an Abu Dhabi building contractor, with job notices and crew enquiries in English, Arabic and Hinglish, plus a private operations desk where spoken updates become draft notices through NVIDIA Nemotron. Enquiries are saved to PostgreSQL and trigger email alerts and a WhatsApp handoff.",
+    "image": "/assets/work/sasha.jpg"
+  },
+  {
     "href": "https://www.technovashardauniversity.in",
     "repo": "https://github.com/technova-sharda/technova_website_v2",
     "tags": [

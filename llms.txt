@@ -42,6 +42,7 @@ Figures are from internal and CPU benchmarks at PrudentBit.
 ## Selected work
 
 - AgentCFO: Autonomous Personal Finance Agent — voice and text spending agent reconciling bank alerts in real time via Gmail, Pub/Sub and webhooks, with deterministic money logic. Live: https://cfo.sam18.xyz · Code: https://github.com/sam0786-xyz/personal-cfo
+- SASHA General Contracting — live client site for an Abu Dhabi building contractor (Next.js, PostgreSQL): job notices and crew enquiries in English, Arabic and Hinglish, plus a private operations desk where spoken updates become draft notices via NVIDIA Nemotron, with legal and payment actions always sent to human review. Live: https://sashagc.com · Code: https://github.com/sam0786-xyz/Sasha_website
 - SelfMax: Personal Improvement Platform — phone-first platform on Cloud Run with one model gateway enforcing data classes, token caps and cost limits; Gemini vision meal-macro estimates. Code: https://github.com/sam0786-xyz/selfmax
 - Technova Society Platform — Next.js and Supabase event platform for 800+ students with an offline-ready QR attendance scanner (5,000+ scans at a 24-hour hackathon). Live: https://www.technovashardauniversity.in · Code: https://github.com/technova-sharda/technova_website_v2
 - AI CA Exam Preparation Platform — KlipKanvas product for automated answer grading and semantic study-material retrieval.
