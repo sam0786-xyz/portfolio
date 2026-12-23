@@ -288,6 +288,9 @@ function renderCms() {
     </section>
   `;
   statusNode = document.querySelector("[data-cms-status]");
+  // The editor is rebuilt after every save/import: re-attach reveals, or the
+  // fresh sections stay at opacity 0 and the page looks blank.
+  bootInteractions(document.querySelector("#cms-root"));
 }
 
 /* ═══ Helpers ═══ */
@@ -785,5 +788,4 @@ mountShell("cms");
 bootTheme();
 renderCms();
 setupCmsEvents();
-bootInteractions(document.querySelector("#cms-root"));
 dismissLoader();
