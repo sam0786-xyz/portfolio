@@ -130,26 +130,6 @@
   "version": 4,
   "projects": [
     {
-      "href": "",
-      "repo": "https://github.com/sam0786-xyz/selfmax",
-      "tags": [
-        "Python",
-        "FastAPI",
-        "Gemini",
-        "Next.js",
-        "TypeScript",
-        "Firestore",
-        "Cloud Run",
-        "pytest"
-      ],
-      "type": "Multimodal AI platform",
-      "title": "SelfMax: Personal Improvement Platform",
-      "impact": "One model gateway enforcing per-task data classes, token caps and cost limits.",
-      "status": "Nov 2026",
-      "summary": "A mobile-first platform for tracking workouts, meals, skincare, finances and goals. Every Gemini request goes through one gateway on Cloud Run that limits which data each task can send and enforces token and spending caps. Gemini Vision estimates macronutrients from meal photos, asks up to three follow-up questions and saves each entry only after the user confirms it; workout plans and recommendations come from deterministic rules.",
-      "image": ""
-    },
-    {
       "href": "https://cfo.sam18.xyz",
       "repo": "https://github.com/sam0786-xyz/personal-cfo",
       "tags": [
@@ -204,6 +184,26 @@
       "status": "KlipKanvas",
       "summary": "A full-stack AI product for automated answer grading and semantic material retrieval using Gemini LLMs, Qdrant, FastAPI, AWS, and Next.js.",
       "image": "/assets/work/kartavvya.jpg"
+    },
+    {
+      "href": "",
+      "repo": "https://github.com/sam0786-xyz/selfmax",
+      "tags": [
+        "Python",
+        "FastAPI",
+        "Gemini",
+        "Next.js",
+        "TypeScript",
+        "Firestore",
+        "Cloud Run",
+        "pytest"
+      ],
+      "type": "Multimodal AI platform",
+      "title": "SelfMax: Personal Improvement Platform",
+      "impact": "One model gateway enforcing per-task data classes, token caps and cost limits.",
+      "status": "Nov 2026",
+      "summary": "A mobile-first platform for tracking workouts, meals, skincare, finances and goals. Every Gemini request goes through one gateway on Cloud Run that limits which data each task can send and enforces token and spending caps. Gemini Vision estimates macronutrients from meal photos, asks up to three follow-up questions and saves each entry only after the user confirms it; workout plans and recommendations come from deterministic rules.",
+      "image": ""
     },
     {
       "href": "https://github.com/sam0786-xyz/Newsletter-to-Podcast",

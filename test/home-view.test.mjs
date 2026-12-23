@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { markupHash, renderHomeMarkup } from "../src/home-view.js";
+import { markupHash, periodProgress, renderHomeMarkup } from "../src/home-view.js";
 import { defaultContent, renderHomeDocument } from "../src/ssr.mjs";
 
 function content(overrides = {}) {
@@ -27,17 +27,17 @@ test("figures are bolded without breaking HTML entities", () => {
   assert.match(html, /team&#039;s/);
 });
 
-test("an empty CMS headline falls back to the default, one line per row", () => {
-  assert.match(renderHomeMarkup(content({ profile: { headline: "" } })), /Cited answers out\./);
-  const html = renderHomeMarkup(content({ profile: { headline: "Ship carefully.\\nMeasure everything." } }));
-  const lines = html.match(/<span class="hero-line" data-hero-line>[^<]*<\/span>/g) || [];
-  assert.deepEqual(lines.map((line) => line.replace(/<[^>]+>/g, "")), ["Ship carefully.", "Measure everything."]);
+test("an empty CMS headline falls back to the default, and *stars* are highlighted", () => {
+  assert.match(renderHomeMarkup(content({ profile: { headline: "" } })), />cite<\/span>/);
+  const html = renderHomeMarkup(content({ profile: { headline: "Ship *carefully*." } }));
+  assert.match(html, /<em><span class="wm"><span class="w" style="--i:1">carefully<\/span><\/span><\/em>/);
 });
 
 test("every project is shown, with its screenshot and links to live product and code", () => {
   const data = content();
   const html = renderHomeMarkup(data);
-  assert.equal((html.match(/<article class="project/g) || []).length, data.projects.length);
+  assert.equal((html.match(/<article class="card/g) || []).length, data.projects.length);
+  assert.equal((html.match(/class="card is-feature"/g) || []).length, 1);
   for (const project of data.projects) {
     if (project.image) assert.ok(html.includes(`src="${project.image}"`), project.title);
     if (project.repo && project.repo !== "#") assert.ok(html.includes(`href="${project.repo}"`), project.title);
@@ -45,18 +45,24 @@ test("every project is shown, with its screenshot and links to live product and 
 });
 
 test("a GitHub URL in the live-site slot is labelled as code", () => {
-  const data = content({ projects: [{ title: "Tool", href: "https://github.com/me/tool", repo: "", tags: [] }] });
-  const html = renderHomeMarkup(data);
+  const html = renderHomeMarkup(content({ projects: [{ title: "Tool", href: "https://github.com/me/tool", repo: "", tags: [] }] }));
   assert.match(html, /href="https:\/\/github\.com\/me\/tool"[^>]*>Code/);
   assert.ok(!html.includes("Live site"));
 });
 
-test("story figures render as final values, so no-JS and reduced motion read correctly", () => {
-  const html = renderHomeMarkup(content());
-  assert.match(html, /data-count-to="97\.4"[^>]*>97\.4%</);
-  assert.match(html, /data-count-to="1000"[^>]*data-grouped>1,000\+</);
-  assert.equal((html.match(/data-story-step=/g) || []).length, 4);
-  assert.match(html, /Figures are from internal and CPU benchmarks/);
+test("experience points lead with their first sentence, decimals intact", () => {
+  const data = content({
+    experience: [{ role: "r", company: "c", period: "p", highlights: ["Cut latency from 3.6 s to 2.0 s. Then shipped it."], tags: [] }]
+  });
+  const html = renderHomeMarkup(data);
+  assert.match(html, /<span class="exp-lead">Cut latency from <strong>3.6<\/strong> s to <strong>2.0<\/strong> s\.<\/span> Then shipped it\./);
+});
+
+test("the degree progress bar follows the study period by month", () => {
+  // Aug 2023 to May 2027 is 45 months; July 2025 is 23 months in.
+  assert.equal(periodProgress("Aug 2023 – May 2027", new Date(2025, 6, 15)), 23 / 45);
+  assert.equal(periodProgress("Aug 2023 – May 2027", new Date(2030, 0, 1)), 1);
+  assert.equal(periodProgress("Present"), null);
 });
 
 test("the server marks its markup with a hash the browser can compare", () => {

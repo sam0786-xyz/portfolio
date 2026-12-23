@@ -71,7 +71,7 @@ function renderCms() {
                 <textarea class="v3-input" data-profile-field="summary" rows="4">${escapeHtml(content.profile.summary)}</textarea>
               </label>
               <label class="v3-label">
-                Home headline <span class="v3-hint">Big words at the top of the home page, one line per row; the second row is highlighted. Leave empty for the default ("Documents in. / Cited answers out.").</span>
+                Home headline <span class="v3-hint">The big line at the top of the home page. Wrap words in *stars* to colour them blue. Leave empty for the default.</span>
                 <textarea class="v3-input" data-profile-field="headline" rows="2">${escapeHtml(content.profile.headline || "")}</textarea>
               </label>
             </div>
